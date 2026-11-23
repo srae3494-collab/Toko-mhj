@@ -2,6 +2,15 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
+<script id="modeHematAwal">
+/* Mode Hemat: dibaca paling awal agar tidak ada kedipan; timer pembaruan >= 3 detik diperlambat 2x */
+(function () { try {
+  if (localStorage.getItem('tb_hemat') !== '1') return;
+  document.documentElement.classList.add('hemat');
+  var si = window.setInterval;
+  window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
+} catch (e) {} })();
+</script>
 <!-- index-3: chat & pesanan online staf memakai sesi login (tidak wajib Kunci admin), sehingga chat pelanggan masuk ke admin. Versi sebelumnya: index-2.html -->
 <!-- index-2: server database & chat pindah ke Netlify (/api/sync, /api/toko). Versi sebelumnya: index-1.html -->
     
@@ -211,6 +220,43 @@ html body .ct-arrows { display: flex; gap: 8px; margin: 8px 0 4px; }
 html body .ct-arrows .btn-tes { flex: 1; width: auto; min-height: 48px; font-size: 24px; line-height: 1; padding: 4px 0; }
 #ctPrev { font-family: 'Courier New', Courier, monospace; font-size: 12px; line-height: 1.3; background: #fff; color: #000; padding: 10px; border-radius: 10px; white-space: pre; overflow-x: auto; margin: 6px 0 4px; max-width: 100%; box-sizing: border-box; min-height: 40px; }
 #catatanArea { display: none; }
+/* Kop toko di menu Catatan: logo, alamat, telp + tombol ON/OFF */
+#tabCatatan .ct-kop { margin: 0 0 16px; padding: 14px 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, var(--field)) 0%, var(--field) 72%); }
+#tabCatatan .ct-kop-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px dashed var(--line); }
+#tabCatatan .ct-kop-ttl { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#tabCatatan .ct-kop-ttl b { font-size: 15px; font-weight: 700; color: var(--text); }
+#tabCatatan .ct-kop-ttl span { font-size: 12px; line-height: 1.3; color: var(--muted); }
+#tabCatatan .ct-kop-body { text-align: center; transition: opacity .2s, filter .2s; }
+#tabCatatan .ct-kop.off .ct-kop-body { opacity: .38; filter: grayscale(1); }
+#tabCatatan .ct-kop-logowrap { position: relative; padding: 18px 0 10px; }
+#tabCatatan .ct-kop-logowrap::before { content: ""; position: absolute; inset: 0 8%; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 26%, transparent), transparent); pointer-events: none; }
+#tabCatatan .ct-kop-logo { position: relative; display: block; width: 100%; max-width: 220px; aspect-ratio: 968 / 240; margin: 0 auto; background: linear-gradient(105deg, color-mix(in srgb, var(--accent) 78%, #000) 0%, var(--accent-2) 50%, color-mix(in srgb, var(--accent) 78%, #000) 100%); -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
+#tabCatatan .ct-kop-logo[hidden] { display: none; }
+#tabCatatan .ct-kop-nama { position: relative; font-size: 17px; font-weight: 800; color: var(--accent); }
+#tabCatatan .ct-kop-nama:empty { display: none; }
+#tabCatatan .ct-kop-rows { display: flex; flex-direction: column; align-items: center; gap: 7px; margin-top: 4px; }
+#tabCatatan .ct-kop-row { display: flex; align-items: flex-start; justify-content: center; gap: 8px; max-width: 32ch; font-size: 13px; line-height: 1.4; color: var(--text); }
+#tabCatatan .ct-kop-row[hidden] { display: none; }
+#tabCatatan .ct-kop-row span { overflow-wrap: anywhere; }
+#tabCatatan .ct-kop-row.kosong span { opacity: .6; font-style: italic; }
+#tabCatatan .ct-kop-row.telp span { font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+#tabCatatan .ct-ic { flex: none; width: 15px; height: 15px; margin-top: 2px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+html body #tabCatatan label.ct-sw { flex: none; position: relative; display: block; margin: 0; padding: 6px 0 6px 6px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+html body #tabCatatan .ct-sw input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; padding: 0; margin: 0; border: 0; }
+#tabCatatan .ct-sw-track { position: relative; display: block; width: 62px; height: 32px; border-radius: 999px; background: #3a3a42; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .35); transition: background .18s; }
+#tabCatatan .ct-sw-track::before { content: "OFF"; position: absolute; top: 50%; right: 11px; transform: translateY(-50%); font-size: 10.5px; font-weight: 800; letter-spacing: .05em; color: #b8b8c0; text-shadow: none; }
+#tabCatatan .ct-sw-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #d4d4da; box-shadow: 0 1px 3px rgba(0, 0, 0, .4); transition: transform .18s cubic-bezier(.3, 1.3, .5, 1), background .18s; }
+#tabCatatan .ct-sw input:checked + .ct-sw-track { background: var(--accent); }
+#tabCatatan .ct-sw input:checked + .ct-sw-track::before { content: "ON"; right: auto; left: 12px; color: var(--ink); }
+#tabCatatan .ct-sw input:checked + .ct-sw-track::after { transform: translateX(30px); background: #fff; }
+#tabCatatan .ct-sw input:focus-visible + .ct-sw-track { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { #tabCatatan .ct-sw-track, #tabCatatan .ct-sw-track::after, #tabCatatan .ct-kop-body { transition: none; } }
+/* Pratinjau seperti kertas struk: tepi bawah bergerigi */
+#tabCatatan .ct-paper { width: fit-content; max-width: 100%; margin: 8px 0 16px; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .28)); }
+#tabCatatan #ctPrev { margin: 0; padding: 12px 10px 22px; border-radius: 4px 4px 0 0; background: #fffefb; -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; }
+#ctPrev .ct-pv-logo { width: 70%; max-width: 230px; aspect-ratio: 968 / 240; margin: 0 auto 4px; background: #000; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
+#ctPrev .ct-pv-kop { font-weight: 400; }
+html body #tabCatatan #ctPrev, html body #tabCatatan #ctPrev * { color: #000 !important; -webkit-text-fill-color: #000 !important; text-shadow: none !important; }
 @media print {
   body.cetak-catatan .container, body.cetak-catatan .m2, body.cetak-catatan #latar, body.cetak-catatan #btnResetBubble, body.cetak-catatan #lockScreen { display: none !important; }
   body.cetak-catatan #catatanArea { display: block !important; visibility: visible; position: absolute; left: 0; top: 0; width: 100%; background: #fff; color: #000; }
@@ -5379,7 +5425,7 @@ try{var _t=JSON.parse(localStorage.getItem('tb_tema')||'{}'),_d=document.documen
             <div class="p-line"></div>
             <div class="p-row" style="font-size:17px; margin:3px 0;"><span>TOTAL</span><span id="pTotal"></span></div>
             <div class="p-line"></div>
-            <div class="p-row" style="font-size:13px; margin-bottom:2px;" id="pBarisBayar"><span>Bayar</span><span id="pBayar"></span></div>
+            <div class="p-row" style="font-size:13px; margin-bottom:2px;"><span>Bayar</span><span id="pBayar"></span></div>
             <div class="p-row" style="font-size:14px; margin-bottom:4px;" id="pBarisKembali"><span id="pLabelKembaliKurang">Kembali</span><span id="pKembali"></span></div>
             <div style="text-align:center; margin:6px 0;" id="pStatusNota"></div>
             <div class="p-line-bold"></div>
@@ -5581,6 +5627,8 @@ try{var _t=JSON.parse(localStorage.getItem('tb_tema')||'{}'),_d=document.documen
         <h4 style="margin-top:25px;">🎨 Tema Tampilan</h4>
         <p class="hint">Pilih tema warna aplikasi. Tersimpan otomatis dan tidak memengaruhi cetakan nota.</p>
         <div id="temaGrid" class="tema-grid"></div>
+        <div class="form-group" style="margin-top:6px;"><button type="button" class="tema-toggle" id="btnHemat" aria-pressed="false" onclick="setModeHemat(localStorage.getItem('tb_hemat')!=='1')"><span class="tema-dot"></span><span id="txtHemat">Mode Hemat: Mati</span></button></div>
+        <p class="hint">Untuk HP yang terasa berat: mematikan latar bergerak, garis sirkuit, kedipan, dan efek blur, serta memperlambat pembaruan otomatis. Efek aliran listrik ikut mati. Pembaruan otomatis melambat setelah aplikasi dibuka ulang.</p>
         <h4 style="margin-top:25px;">🖨️ Animasi Loading Cetak</h4>
         <p class="hint">Saat tombol Cetak ditekan, nota keluar dari printer dan disobek saat selesai.</p>
         <div id="loadCetakGrid" class="tema-grid" hidden></div>
@@ -5633,6 +5681,22 @@ try{var _t=JSON.parse(localStorage.getItem('tb_tema')||'{}'),_d=document.documen
         <h4>Cetak Catatan</h4>
         <p class="hint">Tulis atau ubah teks, lalu cetak ke printer thermal. Isi tersimpan otomatis di perangkat ini. Huruf dengan aksen/simbol khusus tidak ikut tercetak di printer Bluetooth.</p>
         <section class="card">
+            <div class="ct-kop" id="ctKop">
+                <div class="ct-kop-head">
+                    <div class="ct-kop-ttl"><b>Kop toko</b><span id="ctSwTxt">Dicetak di atas catatan</span></div>
+                    <label class="ct-sw" for="ctLogo"><input type="checkbox" id="ctLogo" role="switch" checked aria-label="Cetak logo, alamat, dan telepon toko di atas catatan"><span class="ct-sw-track" aria-hidden="true"></span></label>
+                </div>
+                <div class="ct-kop-body">
+                    <div class="ct-kop-logowrap">
+                        <div class="ct-kop-logo" id="ctKopLogo" hidden></div>
+                        <div class="ct-kop-nama" id="ctKopNama"></div>
+                    </div>
+                    <div class="ct-kop-rows">
+                        <div class="ct-kop-row" id="ctKopAlamatRow"><svg class="ct-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span id="ctKopAlamat"></span></div>
+                        <div class="ct-kop-row telp" id="ctKopTelpRow" hidden><svg class="ct-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span id="ctKopTelp"></span></div>
+                    </div>
+                </div>
+            </div>
             <div class="form-group"><label for="ctJudul">Judul (opsional)</label><input type="text" id="ctJudul" maxlength="60" autocomplete="off" placeholder="Contoh: Daftar Pesanan"></div>
             <div class="form-group"><label for="ctIsi">Isi catatan</label><textarea id="ctIsi" rows="8" placeholder="Ketik catatan di sini..."></textarea>
                 <div class="ct-arrows" role="group" aria-label="Sisipkan panah"><button type="button" class="btn-tes" data-p="↑" aria-label="Panah atas">↑</button><button type="button" class="btn-tes" data-p="↓" aria-label="Panah bawah">↓</button><button type="button" class="btn-tes" data-p="←" aria-label="Panah kiri">←</button><button type="button" class="btn-tes" data-p="→" aria-label="Panah kanan">→</button></div>
@@ -5640,11 +5704,10 @@ try{var _t=JSON.parse(localStorage.getItem('tb_tema')||'{}'),_d=document.documen
             <div class="form-group"><label for="ctRata">Rata teks</label><select id="ctRata"><option value="0">Kiri</option><option value="1">Tengah</option></select></div>
             <label class="lb-opt"><input type="checkbox" id="ctTebal">Huruf tebal</label>
             <label class="lb-opt"><input type="checkbox" id="ctBesar">Huruf besar (2x)</label>
-            <label class="lb-opt"><input type="checkbox" id="ctLogo">Cetak logo / nama toko di atas</label>
             <label class="lb-opt"><input type="checkbox" id="ctTgl">Cetak tanggal &amp; jam di bawah</label>
             <div class="form-group" style="margin-top:8px;"><label for="ctJml">Jumlah salinan</label><input type="number" id="ctJml" min="1" max="10" value="1" inputmode="numeric"></div>
             <label>Pratinjau</label>
-            <div id="ctPrev" aria-live="polite"></div>
+            <div class="ct-paper"><div id="ctPrev" aria-live="polite"></div></div>
             <div class="sd-act" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"><button type="button" class="btn-tes" id="ctCetak" style="flex:1;min-width:140px;">🖨 Cetak Catatan</button><button type="button" class="btn-cek" id="ctHapus" style="flex:1;min-width:120px;">Hapus isi</button></div>
         </section>
     </div>
@@ -6966,10 +7029,9 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         document.getElementById('pInfoBank').innerText = pengaturanToko.infoBank;
         document.getElementById('pInfoRek').innerText = pengaturanToko.infoRek;
         /* Baris Subtotal dihapus dari nota. Baris Kembali tercetak bila pelanggan bayar lebih (selisih > 0) atau kurang (label KURANG); uang pas (selisih = 0) tidak dicetak */
-        /* Bayar + Kembali/KURANG tercetak bila ada kembalian (lebih) atau kurang; lunas uang pas (selisih = 0) tidak dicetak */
-        ['pBarisBayar', 'pBarisKembali'].forEach(function (id) { document.getElementById(id).style.display = (selisih === 0) ? 'none' : ''; });
+        ['pBarisKembali'].forEach(function (id) { document.getElementById(id).style.display = (selisih === 0) ? 'none' : ''; });
         /* Nota LUNAS: info rekening tidak ikut tercetak (browser print maupun printer Bluetooth) */
-        ['pInfoBank', 'pInfoRek'].forEach(function (id) { document.getElementById(id).style.display = ''; }); /* info rekening selalu tercetak, lunas maupun belum */
+        ['pInfoBank', 'pInfoRek'].forEach(function (id) { document.getElementById(id).style.display = (selisih >= 0) ? 'none' : ''; });
         document.getElementById('pFooterTeks').innerText = pengaturanToko.footer;
         isiWebsite(document.getElementById('pWebsite'), pengaturanToko.website);
         document.getElementById('pCatatanKaki').innerText = src.catatan;
@@ -10911,40 +10973,213 @@ var QRCode=req("index"),EC=req("QRErrorCorrectLevel");return {QRCode:QRCode,EC:E
             });
             if (cur) out.push(cur); return out;
         }
-        function baris(o) {
+        function tengahTxt(x, ww) { return new Array(Math.max(0, Math.floor((ww - x.length) / 2)) + 1).join(' ') + x; }
+        function srcLogo() { var im = $('pLogoToko'); return (im && im.src) || ''; }
+        function alamatToko() { return String(($('alamatToko') && $('alamatToko').value) || '').replace(/\s+/g, ' ').trim(); }
+        function namaToko() { return String(($('namaToko') && $('namaToko').value) || '').trim(); }
+        function telpToko() { var v = String(($('telpToko') && $('telpToko').value) || '').replace(/\s+/g, ' ').trim(); return v ? 'Telp. ' + v : ''; }
+        function setMask(el, src) {
+            if (src) { var u = 'url("' + src + '")'; el.style.webkitMaskImage = u; el.style.maskImage = u; el.hidden = false; } else el.hidden = true;
+        }
+        /* kartu kop di menu: logo + alamat toko, redup saat tombol OFF */
+        function kop(o) {
+            var src = srcLogo(), al = alamatToko(), tl = telpToko().replace(/^Telp\.\s*/, '');
+            setMask($('ctKopLogo'), src);
+            $('ctKopNama').textContent = src ? '' : namaToko();
+            $('ctKopAlamat').textContent = al || 'Alamat toko belum diisi (menu Toko)';
+            $('ctKopAlamatRow').classList.toggle('kosong', !al);
+            $('ctKopTelp').textContent = tl;
+            $('ctKopTelpRow').hidden = !tl;
+            $('ctKop').classList.toggle('off', !o.logo);
+            $('ctSwTxt').textContent = o.logo ? 'Dicetak di atas catatan' : 'Tidak dicetak';
+        }
+        /* baris teks kop untuk pratinjau (logo gambar ditaruh terpisah di atasnya) */
+        function kopBaris(o, adaLogo, w) {
+            var L = [], nm = namaToko(), al = alamatToko(), tl = telpToko();
+            if (!o.logo) return L;
+            if (!adaLogo && nm) bungkus(nm, w).forEach(function (x) { L.push(tengahTxt(x, w)); });
+            if (al) bungkus(al, w).forEach(function (x) { L.push(tengahTxt(x, w)); });
+            if (tl) bungkus(tl, w).forEach(function (x) { L.push(tengahTxt(x, w)); });
+            if (adaLogo || L.length) L.push(new Array(w + 1).join('-'));
+            return L;
+        }
+        function kopHtml(o) {
+            if (!o.logo) return '';
+            var src = srcLogo(), nm = namaToko(), al = alamatToko(), tl = telpToko(), s = '';
+            if (src) s += '<img src="' + esc(src) + '" alt="" style="display:block;width:70%;max-width:260px;height:auto;margin:0 auto 4px;filter:brightness(0);">';
+            else if (nm) s += '<div style="text-align:center;font-weight:700;font-size:14px;margin-bottom:4px;">' + esc(nm) + '</div>';
+            if (al) s += '<div style="text-align:center;font-size:11px;line-height:1.3;margin-bottom:2px;">' + esc(al) + '</div>';
+            if (tl) s += '<div style="text-align:center;font-size:11px;font-weight:700;line-height:1.3;margin-bottom:4px;">' + esc(tl) + '</div>';
+            if (s) s += '<div style="border-bottom:1px dashed #000;margin:2px 0 6px;"></div>';
+            return s;
+        }
+        /* ====== Hasil cetak: kop, judul, dan tanggal digambar sebagai bitmap supaya huruf & garisnya rapi ====== */
+        var FONT_CT = '"Helvetica Neue", Arial, "Segoe UI", Roboto, sans-serif';
+        function dotLebar() { return window.btLebarPx ? window.btLebarPx() : 384; }
+        function wrapPx(g, t, maxW) {
+            var out = [], cur = '';
+            String(t).replace(/\s+/g, ' ').trim().split(' ').forEach(function (k) {
+                if (!k) return;
+                var tes = cur ? cur + ' ' + k : k, n;
+                if (g.measureText(tes).width <= maxW) { cur = tes; return; }
+                if (cur) { out.push(cur); cur = ''; }
+                while (k.length > 1 && g.measureText(k).width > maxW) {
+                    n = k.length; while (n > 1 && g.measureText(k.slice(0, n)).width > maxW) n--;
+                    out.push(k.slice(0, n)); k = k.slice(n);
+                }
+                cur = k;
+            });
+            if (cur) out.push(cur); return out;
+        }
+        /* sama seperti wrapPx, tapi bila perlu 2+ baris, panjang baris diseimbangkan (tidak ada kata sendirian di baris terakhir) */
+        function wrapSeimbang(g, t, maxW) {
+            var base = wrapPx(g, t, maxW), lo, hi, mid, tes;
+            if (base.length < 2) return base;
+            lo = maxW * 0.45; hi = maxW;
+            while (hi - lo > 2) { mid = (lo + hi) / 2; tes = wrapPx(g, t, mid); if (tes.length > base.length) lo = mid; else hi = mid; }
+            tes = wrapPx(g, t, hi);
+            return tes.length === base.length ? tes : base;
+        }
+        function garisHias(g, y, W, k) {   /* ——◆—— */
+            var cx = W / 2, m = Math.round(16 * k), t = Math.max(1, Math.round(1.5 * k)), d = 6 * k, gap = 14 * k;
+            g.fillRect(m, Math.round(y - t / 2), cx - gap - m, t);
+            g.fillRect(cx + gap, Math.round(y - t / 2), W - m - (cx + gap), t);
+            g.beginPath(); g.moveTo(cx, y - d); g.lineTo(cx + d, y); g.lineTo(cx, y + d); g.lineTo(cx - d, y); g.closePath(); g.fill();
+        }
+        function garisGanda(g, y, W, k) {  /* garis tebal + tipis di bawah judul */
+            var m = Math.round(14 * k);
+            g.fillRect(m, y, W - 2 * m, Math.max(2, Math.round(3 * k)));
+            g.fillRect(m, y + Math.round(6 * k), W - 2 * m, Math.max(1, Math.round(k)));
+        }
+        function bikinKanvas(W, H) {
+            var c = document.createElement('canvas'); c.width = W; c.height = H;
+            var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#000'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+            return { c: c, g: g };
+        }
+        function potong(cv, W, y) {
+            var c2 = document.createElement('canvas'); c2.width = W; c2.height = Math.max(1, Math.ceil(y));
+            var g2 = c2.getContext('2d'); g2.fillStyle = '#fff'; g2.fillRect(0, 0, W, c2.height); g2.drawImage(cv.c, 0, 0);
+            return c2;
+        }
+        function teksTanggal() {
+            try { return new Date().toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+            catch (e) { return new Date().toLocaleString('id-ID'); }
+        }
+        function ctKopCanvas(o, opsi) {
+            try {
+                opsi = opsi || {};
+                if (!o || !o.logo) return null;
+                var W = dotLebar(), k = W / 384, cv = bikinKanvas(W, Math.round(900 * k)), g = cv.g, y = 8 * k, im = $('pLogoToko'), ada = false;
+                var nm = namaToko(), al = alamatToko(), tl = telpToko().replace(/^Telp\.\s*/, ''), maxW = W - 36 * k;
+                var pakaiLogo = opsi.logo !== false && im && im.complete && im.naturalWidth > 0;
+                if (pakaiLogo) {
+                    var lw = Math.round(W * 0.78), lh = Math.round(lw * im.naturalHeight / im.naturalWidth);
+                    var tc = document.createElement('canvas'); tc.width = lw; tc.height = lh;
+                    var tg = tc.getContext('2d'); tg.imageSmoothingEnabled = true; tg.imageSmoothingQuality = 'high'; tg.drawImage(im, 0, 0, lw, lh);
+                    if (tg.getImageData(0, 0, 1, 1).data[3] < 40) { tg.globalCompositeOperation = 'source-in'; tg.fillStyle = '#000'; tg.fillRect(0, 0, lw, lh); }   /* logo transparan -> siluet hitam pekat */
+                    g.drawImage(tc, Math.round((W - lw) / 2), Math.round(y)); y += lh + 12 * k; ada = true;
+                } else if (nm) {
+                    g.font = '800 ' + Math.round(32 * k) + 'px ' + FONT_CT;
+                    wrapSeimbang(g, nm, maxW).forEach(function (x) { y += 36 * k; g.fillText(x, W / 2, y - 8 * k); });
+                    y += 8 * k; ada = true;
+                }
+                if (al) {
+                    /* alamat: kecilkan huruf sedikit (maks. ke 17) agar muat SATU baris; baru dipecah bila tetap tidak muat */
+                    var fa = Math.round(22 * k), fmin = Math.round(17 * k), baris;
+                    for (; fa >= fmin; fa--) { g.font = '500 ' + fa + 'px ' + FONT_CT; baris = wrapPx(g, al, maxW); if (baris.length < 2) break; }
+                    if (baris.length > 1) { fa = Math.round(20 * k); g.font = '500 ' + fa + 'px ' + FONT_CT; baris = wrapSeimbang(g, al, maxW); }
+                    baris.forEach(function (x) { y += fa * 1.27; g.fillText(x, W / 2, y - fa * 0.27); });
+                    y += 4 * k; ada = true;
+                }
+                if (tl) {
+                    g.font = '700 ' + Math.round(24 * k) + 'px ' + FONT_CT;
+                    y += 30 * k; g.fillText('Telp. ' + tl, W / 2, y - 6 * k); y += 4 * k; ada = true;
+                }
+                if (!ada) return null;
+                y += 14 * k; garisHias(g, y, W, k); y += 14 * k;
+                return potong(cv, W, y);
+            } catch (e) { return null; }
+        }
+        function ctJudulCanvas(o) {
+            try {
+                if (!o || !o.judul) return null;
+                var W = dotLebar(), k = W / 384, sz = (o.besar ? 40 : 30) * k, lh = sz * 1.2, y = 4 * k;
+                var cv = bikinKanvas(W, Math.round(700 * k)), g = cv.g;
+                g.font = '800 ' + Math.round(sz) + 'px ' + FONT_CT;
+                wrapSeimbang(g, o.judul, W - 28 * k).forEach(function (x) { y += lh; g.fillText(x, W / 2, y - lh * 0.22); });
+                y += 8 * k; garisGanda(g, Math.round(y), W, k); y += 16 * k;
+                return potong(cv, W, y);
+            } catch (e) { return null; }
+        }
+        function ctFootCanvas(o) {
+            try {
+                if (!o || !o.tgl) return null;
+                var W = dotLebar(), k = W / 384, cv = bikinKanvas(W, Math.round(120 * k)), g = cv.g, y = 14 * k;
+                garisHias(g, y, W, k); y += 12 * k;
+                g.font = '500 ' + Math.round(21 * k) + 'px ' + FONT_CT;
+                y += 26 * k; g.fillText(teksTanggal(), W / 2, y - 6 * k); y += 8 * k;
+                return potong(cv, W, y);
+            } catch (e) { return null; }
+        }
+        window.ctKopCanvas = ctKopCanvas; window.ctJudulCanvas = ctJudulCanvas; window.ctFootCanvas = ctFootCanvas;
+        function imgCt(c) { return '<img src="' + c.toDataURL('image/png') + '" alt="" style="display:block;width:100%;max-width:300px;height:auto;margin:0 auto;">'; }
+        function pasang(el, c) { if (!c) return false; c.style.cssText = 'display:block;width:100%;height:auto;'; el.appendChild(c); return true; }
+        function baris(o, opt) {
+            opt = opt || {};
             var w = window.btKolom ? window.btKolom() : 32, wb = o.besar ? Math.floor(w / 2) : w, L = [];
-            var tengah = function (x, ww) { return new Array(Math.max(0, Math.floor((ww - x.length) / 2)) + 1).join(' ') + x; };
-            if (o.logo) { var nm = ($('namaToko') && $('namaToko').value) || ''; if (nm) bungkus(nm, w).forEach(function (x) { L.push(tengah(x, w)); }); }
-            if (o.judul) { bungkus(o.judul, wb).forEach(function (x) { L.push(tengah(x, wb)); }); L.push(new Array(w + 1).join('-')); }
+            var tengah = tengahTxt;
+            if (o.judul && !opt.tanpaJudul) { bungkus(o.judul, wb).forEach(function (x) { L.push(tengah(x, wb)); }); L.push(new Array(w + 1).join('-')); }
             String(o.isi).split(/\r?\n/).forEach(function (ln) {
                 var ws = bungkus(ln, wb); if (!ws.length) ws = [''];
                 ws.forEach(function (x) { L.push(o.tengah ? tengah(x, wb) : x); });
             });
-            if (o.tgl) { L.push(new Array(w + 1).join('-')); L.push(tengah(new Date().toLocaleString('id-ID'), w)); }
+            if (o.tgl && !opt.tanpaTgl) { L.push(new Array(w + 1).join('-')); L.push(tengah(new Date().toLocaleString('id-ID'), w)); }
             return L;
         }
         function prev() {
-            var o = ambil(), el = $('ctPrev'), w = window.btKolom ? window.btKolom() : 32;
+            var o = ambil(), el = $('ctPrev'), w = window.btKolom ? window.btKolom() : 32, src = srcLogo(), kb, tx, lg, kt, teks, kc, jc, fc;
+            kop(o);
             el.style.width = (w * 7.3 + 22) + 'px';
-            el.style.fontWeight = o.tebal ? '700' : '400';
-            el.style.fontSize = o.besar ? '' : '';
-            el.textContent = baris(o).join('\n') || 'Pratinjau akan muncul di sini.';
+            el.style.fontWeight = '400';
+            while (el.firstChild) el.removeChild(el.firstChild);
+            kc = o.logo ? ctKopCanvas(o) : null; jc = o.judul ? ctJudulCanvas(o) : null; fc = o.tgl ? ctFootCanvas(o) : null;
+            if (!pasang(el, kc) && o.logo) {      /* cadangan bila gambar gagal dibuat */
+                if (src) { lg = document.createElement('div'); lg.className = 'ct-pv-logo'; setMask(lg, src); el.appendChild(lg); }
+                kb = kopBaris(o, !!src, w);
+                if (kb.length) { kt = document.createElement('div'); kt.className = 'ct-pv-kop'; kt.textContent = kb.join('\n'); el.appendChild(kt); }
+            }
+            pasang(el, jc);
+            teks = baris(o, { tanpaJudul: !!jc, tanpaTgl: !!fc }).join('\n');
+            if (teks.trim() || !(kc || jc || fc)) {
+                tx = document.createElement('div'); tx.style.fontWeight = o.tebal ? '700' : '400';
+                tx.textContent = teks || 'Pratinjau akan muncul di sini.';
+                el.appendChild(tx);
+            }
+            pasang(el, fc);
         }
         function cetakBrowser(o) {
             var blok = '<div class="ct-blok" style="font-family:\'Courier New\',monospace;font-size:' + (o.besar ? 20 : 12) + 'px;line-height:1.3;padding:6px 4px;text-align:' + (o.tengah ? 'center' : 'left') + ';font-weight:' + (o.tebal ? 700 : 400) + ';white-space:pre-wrap;word-break:break-word;">';
-            var h = '';
+            var h = '', kc = o.logo ? ctKopCanvas(o) : null, jc = o.judul ? ctJudulCanvas(o) : null, fc = o.tgl ? ctFootCanvas(o) : null;
             for (var c = 0; c < o.jml; c++) {
                 h += '<div class="' + (c < o.jml - 1 ? 'ct-pg' : '') + '" style="padding:4px;">';
-                if (o.logo && $('namaToko') && $('namaToko').value) h += '<div style="text-align:center;font-weight:700;font-size:14px;margin-bottom:4px;">' + esc($('namaToko').value) + '</div>';
-                if (o.judul) h += '<div style="text-align:center;font-weight:700;font-size:' + (o.besar ? 22 : 14) + 'px;border-bottom:1px dashed #000;padding-bottom:3px;margin-bottom:4px;">' + esc(o.judul) + '</div>';
+                h += kc ? imgCt(kc) : kopHtml(o);
+                if (o.judul && jc) h += imgCt(jc);
+                else if (o.judul) h += '<div style="text-align:center;font-weight:700;font-size:' + (o.besar ? 22 : 14) + 'px;border-bottom:1px dashed #000;padding-bottom:3px;margin-bottom:4px;">' + esc(o.judul) + '</div>';
                 h += blok + esc(o.isi) + '</div>';
-                if (o.tgl) h += '<div style="text-align:center;font-size:11px;border-top:1px dashed #000;margin-top:4px;padding-top:3px;">' + esc(new Date().toLocaleString('id-ID')) + '</div>';
+                if (o.tgl && fc) h += imgCt(fc);
+                else if (o.tgl) h += '<div style="text-align:center;font-size:11px;border-top:1px dashed #000;margin-top:4px;padding-top:3px;">' + esc(new Date().toLocaleString('id-ID')) + '</div>';
                 h += '</div>';
             }
             $('catatanArea').innerHTML = h; document.body.classList.add('cetak-catatan');
             var bersih = function () { document.body.classList.remove('cetak-catatan'); window.removeEventListener('afterprint', bersih); };
             window.addEventListener('afterprint', bersih); setTimeout(bersih, 30000);
-            window.print();
+            /* tunggu gambar logo siap supaya ikut tercetak */
+            var jalan = false, sisa = 0;
+            var lanjut = function () { if (jalan) return; jalan = true; window.print(); };
+            Array.prototype.forEach.call($('catatanArea').querySelectorAll('img'), function (im) {
+                if (!im.complete) { sisa++; im.onload = im.onerror = function () { if (--sisa <= 0) lanjut(); }; }
+            });
+            if (sisa) setTimeout(lanjut, 1500); else lanjut();
         }
         function cetak() {
             var o = ambil();
@@ -10956,6 +11191,8 @@ var QRCode=req("index"),EC=req("QRErrorCorrectLevel");return {QRCode:QRCode,EC:E
         muat(); prev();
         ids.forEach(function (id) { var e = $(id); e.addEventListener('input', function () { simpanCt(); prev(); }); e.addEventListener('change', function () { simpanCt(); prev(); }); });
         $('ctCetak').addEventListener('click', cetak);
+        ['alamatToko', 'namaToko', 'telpToko'].forEach(function (id) { var e = $(id); if (e) e.addEventListener('input', prev); });
+        if ($('pLogoToko')) $('pLogoToko').addEventListener('load', prev);
         Array.prototype.forEach.call(document.querySelectorAll('.ct-arrows [data-p]'), function (b) {
             b.addEventListener('mousedown', function (e) { e.preventDefault(); });
             b.addEventListener('click', function () { sisip(this.getAttribute('data-p')); });
@@ -15098,24 +15335,40 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
     var last = ls_[ls_.length - 1]; res.push({ t: last + rep(' ', Math.max(1, w - last.length - r.length)) + r, b: bold });
     return res;
   }
+  /* maju kertas n titik (ESC J n): jarak kecil antar bagian tanpa membuang kertas */
+  function feed(n) { return { raw: [0x1B, 0x4A, n] }; }
   function domLines(root, w) {
     var out = [];
     (function walk(el) {
       for (var n = el.firstElementChild; n; n = n.nextElementSibling) {
         if (n.tagName === 'IMG' || n.tagName === 'SCRIPT' || n.hidden || n.style.display === 'none') continue;
-        var cl = n.classList;
+        var cl = n.classList, id = n.id;
         if (cl.contains('p-line-bold')) { out.push({ t: rep('=', w) }); continue; }
         if (cl.contains('p-line')) { out.push({ t: rep('-', w) }); continue; }
         if (cl.contains('p-row')) {
           var sp = n.children, l = sp[0] ? sp[0].textContent : '', r = sp[1] ? sp[1].textContent : '';
-          out = out.concat(rowLines(l, r, w, /TOTAL|KURANG/.test(l)));
+          var tot = /^\s*TOTAL/i.test(l), pen = /TOTAL|KURANG|KEMBALI/i.test(l), qty = !!(n.closest && n.closest('.p-item'));
+          if (tot) out.push(feed(3));
+          rowLines(l, r, qty ? w - 2 : w, pen).forEach(function (x) {
+            if (qty) x.t = '  ' + x.t;      /* baris "qty x harga" menjorok di bawah nama barang */
+            if (tot) x.tall = true;          /* TOTAL: tinggi 2x, lebar normal */
+            out.push(x);
+          });
+          if (tot) out.push(feed(3));
           continue;
         }
-        if (n.querySelector('div')) { walk(n); continue; }
+        if (n.querySelector('div')) { walk(n); if (cl.contains('p-item')) out.push(feed(8)); continue; }
         var t = n.textContent.trim(); if (!t) continue;
         if (n.style.textTransform === 'uppercase') t = t.toUpperCase();
-        var c = n.style.textAlign === 'center', b = n.id === 'pStatusNota' || n.id === 'pInfoRek' || n.id === 'pTransfer';
-        wrap(t, w).forEach(function (x) { out.push({ t: x, c: c, b: b }); });
+        var c = n.style.textAlign === 'center';
+        var inItem = !!(n.parentNode && n.parentNode.classList && n.parentNode.classList.contains('p-item'));
+        var b = inItem || /^(pStatusNota|pInfoBank|pInfoRek|pFooterTeks|pTelpToko|pPemesan|pTransfer)$/.test(id);
+        var tall = id === 'pStatusNota';
+        if (tall) out.push(feed(4));
+        if (id === 'pWebsite') out.push({ t: 'KUNJUNGI WEBSITE KAMI', c: true });
+        if (id === 'pCatatanKaki') out.push({ t: 'CATATAN:', b: true });
+        wrap(t, w).forEach(function (x) { out.push({ t: x, c: c, b: b, tall: tall }); });
+        if (tall || id === 'pTelpToko') out.push(feed(4));
       }
     })(root);
     return out;
@@ -15124,15 +15377,13 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
     var b = [0x1B, 0x40], al = 0, bo = 0, sz = 0, f, nf = feedBaris();
     items.forEach(function (it) {
       if (it.raw) { for (var q = 0; q < it.raw.length; q++) b.push(it.raw[q]); return; }
-      var a = it.c ? 1 : 0, bb = it.b ? 1 : 0, s2 = it.big ? 1 : 0;
-      if (s2 !== sz) { b.push(0x1D, 0x21, s2 ? 0x11 : 0x00); sz = s2; }
+      var a = it.c ? 1 : 0, bb = it.b ? 1 : 0, s2 = it.big ? 0x11 : (it.tall ? 0x01 : 0);
+      if (s2 !== sz) { b.push(0x1D, 0x21, s2); sz = s2; }
       if (a !== al) { b.push(0x1B, 0x61, a); al = a; }
       if (bb !== bo) { b.push(0x1B, 0x45, bb); bo = bb; }
       var t = ascii(it.t); for (var i = 0; i < t.length; i++) b.push(t.charCodeAt(i)); b.push(0x0A);
     });
     b.push(0x1B, 0x61, 0, 0x1B, 0x45, 0, 0x1D, 0x21, 0x00);
-    for (f = 0; f < nf; f++) b.push(0x0A);       /* jarak kosong di bawah nota (bisa diatur di Pengaturan) */
-    b.push(0x1D, 0x56, 0x42, 0x00);
     return new Uint8Array(b);
   }
   function notaItems(pa) {
@@ -15223,10 +15474,24 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
     } catch (e) { return null; }
   }
   function itemsCatatan(o) {
-    var w = kolom(), wb = o.besar ? Math.floor(w / 2) : w, L = [], lg = o.logo && logoOn() ? logoBytes() : null;
-    if (lg) L.push({ raw: lg });
-    else if (o.logo) { var nm = $('namaToko') ? $('namaToko').value : ''; if (nm) wrap(nm, w).forEach(function (x) { L.push({ t: x, c: true, b: true }); }); }
-    if (o.judul) { wrap(o.judul, wb).forEach(function (x) { L.push({ t: x, c: true, b: true, big: o.besar }); }); L.push({ t: rep('-', w) }); }
+    var w = kolom(), wb = o.besar ? Math.floor(w / 2) : w, L = [], lg = o.logo && logoOn() ? logoBytes() : null, kc = null, jc = null, fc = null;
+    try {   /* kop, judul, tanggal dicetak sebagai gambar agar huruf & garisnya rapi */
+      kc = o.logo && window.ctKopCanvas ? window.ctKopCanvas(o, { logo: logoOn() }) : null;
+      jc = o.judul && window.ctJudulCanvas ? window.ctJudulCanvas(o) : null;
+      fc = o.tgl && window.ctFootCanvas ? window.ctFootCanvas(o) : null;
+    } catch (e) {}
+    if (kc) L.push({ raw: canvasBytes(kc) });
+    else if (o.logo) {
+      var nm = '', al = String(($('alamatToko') && $('alamatToko').value) || '').replace(/\s+/g, ' ').trim(),
+          tl = String(($('telpToko') && $('telpToko').value) || '').replace(/\s+/g, ' ').trim();
+      if (lg) L.push({ raw: lg });
+      else { nm = $('namaToko') ? $('namaToko').value : ''; if (nm) wrap(nm, w).forEach(function (x) { L.push({ t: x, c: true, b: true }); }); }
+      if (al) wrap(al, w).forEach(function (x) { L.push({ t: x, c: true }); });
+      if (tl) wrap('Telp. ' + tl, w).forEach(function (x) { L.push({ t: x, c: true }); });
+      if (lg || nm || al || tl) L.push({ t: rep('-', w) });
+    }
+    if (jc) L.push({ raw: canvasBytes(jc) });
+    else if (o.judul) { wrap(o.judul, wb).forEach(function (x) { L.push({ t: x, c: true, b: true, big: o.besar }); }); L.push({ t: rep('-', w) }); }
     String(o.isi || '').split(/\r?\n/).forEach(function (ln) {
       var ws = wrapCt(cleanCt(ln), wb); if (!ws.length) ws = [''];
       ws.forEach(function (x) {
@@ -15234,7 +15499,8 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
         L.push({ t: x.replace(/\x01/g, '^').replace(/\x02/g, 'v').replace(/\x03/g, '<--').replace(/\x04/g, '-->'), c: o.tengah, b: o.tebal, big: o.besar });
       });
     });
-    if (o.tgl) { L.push({ t: rep('-', w) }); L.push({ t: new Date().toLocaleString('id-ID'), c: true }); }
+    if (fc) L.push({ raw: canvasBytes(fc) });
+    else if (o.tgl) { L.push({ t: rep('-', w) }); L.push({ t: new Date().toLocaleString('id-ID'), c: true }); }
     return L;
   }
   window.btCetakCatatan = function (o, fallback) {
@@ -15863,13 +16129,10 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
         rows.push(gr());
         var bd = document.getElementById('pBarisDiskon');
         if (bd && bd.style.display !== 'none' && T('pDiskon')) rows.push(mk('', 'Diskon', T('pDiskon')));
-        rows.push(mk('b big', 'TOTAL', T('pTotal')));
-        if (tampilEl('pBarisBayar')) rows.push(mk('', 'Bayar', T('pBayar')), mk('', T('pLabelKembaliKurang') || 'Kembali', T('pKembali')));
+        rows.push(mk('b big', 'TOTAL', T('pTotal')), mk('', 'Bayar', T('pBayar')), mk('', T('pLabelKembaliKurang') || 'Kembali', T('pKembali')));
         var stTxt = T('pStatusNota').toUpperCase();
         if (stTxt) { var stBelum = stTxt.indexOf('BELUM') >= 0, stDp = stBelum && stTxt.indexOf('DP') >= 0;
           rows.push(mk('c b st ' + (stBelum ? 'st-belum' : 'st-lunas'), stBelum ? (stDp ? 'DP / BELUM LUNAS' : 'BELUM LUNAS') : 'LUNAS')); paper.classList.add('has-st'); }
-        if (T('pInfoBank')) rows.push(mk('c b w', T('pInfoBank')));
-        if (T('pInfoRek')) rows.push(mk('c b w', T('pInfoRek')));
         rows.push(mk('c m', T('pFooterTeks')));
 
       } else if (jenis === 'tes') {          /* sama dengan isi Tes Printer: alamat, telp/WA, website */
@@ -17192,5 +17455,65 @@ window.MHJClipVoice={play:play,stop:stop,speakNota:speakNota,keyFor:keyFor,urutN
 html body, html body[data-role] { padding-top: calc(14px + env(safe-area-inset-top, 0px)) !important; }
 @media (min-width: 768px) { html body, html body[data-role] { padding-top: 20px !important; } }
 </style>
+
+<!-- ===== CSS: cetakNotaPoles ===== -->
+<style id="cetakNotaPoles">
+/* Poles hasil cetak nota (browser/PDF/printer sistem). Hanya tampilan; isi nota tidak berubah. */
+@media print {
+  html body #printArea { padding: 0 1.5mm 6mm !important; line-height: 1.35 !important; }
+  html body #printArea .p-line-bold { border-bottom: 2px solid #000 !important; margin: 6px 0 !important; }
+  html body #printArea .p-line { border-bottom: 1px dashed #000 !important; margin: 6px 0 !important; }
+  html body #printArea #pAlamatToko { line-height: 1.3; margin-bottom: 3px !important; }
+  html body #printArea #pTelpToko { margin-bottom: 6px !important; letter-spacing: .02em; }
+  /* tiap barang dipisah garis titik tipis, nama menonjol, baris qty x harga lebih kecil */
+  html body #printArea .p-item { margin-bottom: 6px !important; padding-bottom: 5px; border-bottom: 1px dotted #000; }
+  html body #printArea .p-item:last-child { border-bottom: 0; padding-bottom: 0; margin-bottom: 0 !important; }
+  html body #printArea .p-item > div:first-child:not(.p-row) { line-height: 1.25; margin-bottom: 1px; }
+  /* TOTAL: kotak tegas di antara dua garis */
+  html body #printArea .p-row:has(#pTotal) {
+    border-top: 2px solid #000; border-bottom: 2px solid #000;
+    padding: 4px 2px !important; margin: 6px 0 !important; font-size: 18px !important;
+  }
+  html body #printArea #pStatusNota { margin: 8px 0 !important; }
+  html body #printArea #pStatusNota b {
+    display: inline-block; border: 2px solid #000; padding: 3px 12px;
+    letter-spacing: .08em; font-style: normal !important;
+  }
+  html body #printArea #pInfoBank, html body #printArea #pInfoRek { text-align: center !important; }
+  html body #printArea #pFooterTeks { margin-top: 6px !important; }
+}
+</style>
+
+<!-- ===== CSS+JS: modeHemat ===== -->
+<style id="modeHemat">
+/* Mode Hemat (html.hemat): matikan hiasan bergerak. Animasi cetak (#spdLoad, #spdAcak) tidak disentuh. */
+html.hemat :not(#spdLoad):not(#spdLoad *):not(#spdAcak):not(#spdAcak *),
+html.hemat :not(#spdLoad):not(#spdLoad *):not(#spdAcak):not(#spdAcak *)::before,
+html.hemat :not(#spdLoad):not(#spdLoad *):not(#spdAcak):not(#spdAcak *)::after {
+  animation-duration: .001s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+  transition-duration: .001s !important; transition-delay: 0s !important; scroll-behavior: auto !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; text-shadow: none !important;
+}
+html.hemat #latar, html.hemat .bk, html.hemat #sirkuitBorder { display: none !important; }
+html.hemat, html.hemat body { background-attachment: scroll !important; }
+</style>
+<script id="modeHematUi">
+(function () {
+  function on() { try { return localStorage.getItem('tb_hemat') === '1'; } catch (e) { return false; } }
+  function tampil() {
+    var b = document.getElementById('btnHemat'), t = document.getElementById('txtHemat');
+    if (b) b.setAttribute('aria-pressed', on() ? 'true' : 'false');
+    if (t) t.textContent = 'Mode Hemat: ' + (on() ? 'Aktif' : 'Mati');
+  }
+  window.setModeHemat = function (v) {
+    try { localStorage.setItem('tb_hemat', v ? '1' : '0'); } catch (e) {}
+    document.documentElement.classList.toggle('hemat', !!v);
+    tampil();
+    var m = v ? 'Mode Hemat aktif. Pembaruan otomatis melambat setelah aplikasi dibuka ulang.' : 'Mode Hemat mati. Buka ulang aplikasi agar pembaruan kembali normal.';
+    if (typeof window.toast === 'function') window.toast(m);
+  };
+  tampil();
+})();
+</script>
 </body>
 </html>
