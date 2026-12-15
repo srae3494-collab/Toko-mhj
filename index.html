@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-24: rata tengah teks akhir thermal sesudah QR, kontras modal potong kertas, watermark berjarak jelas. Versi sebelumnya index-23. -->
 <!-- index-23: print multi-lembar berhenti sesudah tiap lembar untuk dipotong, tombol Lanjut Lembar Berikutnya. Versi sebelumnya index-22. -->
 <!-- index-22: pembagian lembar nota thermal diseimbangkan maks 5/lembar (6=3+3, 7=4+3, 8=4+4, 9=5+4, 11=4+4+3). Versi sebelumnya index-21. -->
 <!-- index-21: batas maksimal 5 barang per lembar nota thermal (1-5=1, 6-10=2, 11-15=3). Versi sebelumnya index-20. -->
@@ -5495,7 +5496,7 @@ input,select,textarea{min-height:48px;padding:10px 12px;box-sizing:border-box;wi
             <div id="pVerif" style="text-align:center; margin-top:6px;">
                 <canvas id="pQrPrint" width="112" height="112" style="width:20mm; height:20mm;"></canvas>
                 <div id="pKodeVerif" style="font-size:11px; font-weight:bold; margin-top:2px;"></div>
-                <div style="font-size:10px;">Pindai QR untuk verifikasi</div>
+                <div id="pPindaiQr" style="font-size:10px; text-align:center;">Pindai QR untuk verifikasi</div>
             </div>
             <div class="p-footer" style="text-align:center; font-weight:bold; font-size:15px; margin-top:4px;" id="pFooterTeks">Terima Kasih Telah Berbelanja!</div>
             <div id="pSopan" style="text-align:center; font-size:11px; margin-top:3px;">Semoga sehat & lancar selalu.</div>
@@ -8025,11 +8026,12 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
     function watermarkNota(ctx, W, H, trx) {
         try {
             const toko = (document.getElementById('namaToko').value || 'TOKO').toUpperCase();
-            const teks = toko + ' · ' + noNota(trx) + ' · ' + kodeVerifNota(trx);
+            const teks = toko + '  \u00b7  ' + noNota(trx) + '  \u00b7  ' + kodeVerifNota(trx);
             ctx.save(); ctx.translate(W/2, H/2); ctx.rotate(-0.45);
-            ctx.font = "bold 17px NotaMono, 'Liberation Mono', monospace"; ctx.textAlign = 'center';
-            ctx.fillStyle = 'rgba(15,118,110,0.10)';
-            for (let y=-H; y<=H; y+=92) for (let x=-W; x<=W; x+=330) ctx.fillText(teks, x + ((y/92)%2?80:0), y);
+            ctx.font = "bold 15px NotaMono, 'Liberation Mono', monospace"; ctx.textAlign = 'center';
+            ctx.fillStyle = 'rgba(15,118,110,0.07)';
+            const langkahX = Math.ceil(ctx.measureText(teks).width) + 110; /* index-24: jarak antar watermark diukur dari lebar teks, tidak menyatu */
+            for (let y=-H, baris=0; y<=H; y+=118, baris++) for (let x=-W; x<=W; x+=langkahX) ctx.fillText(teks, x + (baris%2 ? langkahX/2 : 0), y);
             ctx.restore();
             ctx.strokeStyle = 'rgba(15,118,110,0.55)'; ctx.lineWidth = 2; ctx.strokeRect(4,4,W-8,H-8);
         } catch (e) {}
@@ -15951,7 +15953,7 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
         }
         var t = n.textContent.trim(); if (!t) continue;
         if (n.style.textTransform === 'uppercase') t = t.toUpperCase();
-        var c = n.style.textAlign === 'center' || /^(pKodeVerif|pFooterTeks|pInfoBank|pInfoRek|pTransfer)$/.test(id);
+        var c = n.style.textAlign === 'center' || /^(pKodeVerif|pPindaiQr|pFooterTeks|pSopan|pInfoBank|pInfoRek|pTransfer)$/.test(id);
         var inItem = !!(n.parentNode && n.parentNode.classList && n.parentNode.classList.contains('p-item'));
         var b = inItem || /^(pStatusNota|pInfoBank|pInfoRek|pFooterTeks|pTelpToko|pPemesan|pTransfer|pKodeVerif)$/.test(id);
         var tall = id === 'pStatusNota';
@@ -15967,7 +15969,7 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
   function escpos(items, tanpaFeed) {
     var b = [0x1B, 0x40], al = 0, bo = 0, sz = 0, f, nf = feedBaris();
     items.forEach(function (it) {
-      if (it.raw) { for (var q = 0; q < it.raw.length; q++) b.push(it.raw[q]); return; }
+      if (it.raw) { for (var q = 0; q < it.raw.length; q++) b.push(it.raw[q]); al = 0; bo = 0; sz = 0; return; } /* index-24: raw QR mereset alignment printer, paksa kirim ulang agar teks akhir rata tengah */
       var a = it.c ? 1 : 0, bb = it.b ? 1 : 0, s2 = it.big ? 0x11 : (it.tall ? 0x01 : 0);
       if (s2 !== sz) { b.push(0x1D, 0x21, s2); sz = s2; }
       if (a !== al) { b.push(0x1B, 0x61, a); al = a; }
@@ -15998,7 +16000,7 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
             say('Lembar ' + (idx+1) + '/' + segmen.length + ' selesai, silakan potong');
             var ov = document.createElement('div');
             ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px';
-            ov.innerHTML = '<div style="background:#fff;border-radius:16px;padding:24px;max-width:360px;text-align:center"><h3>Lembar ' + (idx+1) + ' dari ' + segmen.length + ' selesai</h3><p>Silakan potong kertasnya dulu.</p><button style="background:#0f766e;color:#fff;border:0;border-radius:12px;padding:14px 20px;font-size:16px;width:100%">Lanjut Lembar Berikutnya</button></div>';
+            ov.innerHTML = '<div style="background:#fff;color:#111827;border-radius:16px;padding:24px;max-width:360px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.35)"><h3 style="color:#111827;font-size:22px;margin:0 0 10px">Lembar ' + (idx+1) + ' dari ' + segmen.length + ' selesai</h3><p style="color:#374151;font-size:17px;font-weight:600;margin:0 0 18px">Silakan potong kertasnya dulu.</p><button style="background:#0f766e;color:#fff;border:0;border-radius:12px;padding:14px 20px;font-size:16px;width:100%">Lanjut Lembar Berikutnya</button></div>';
             document.body.appendChild(ov);
             ov.querySelector('button').onclick = function(){ ov.remove(); kirimSegmen(idx+1).catch(function(e){ say('Printer Bluetooth gagal: ' + btErr(e)); }); };
           });
@@ -18102,8 +18104,8 @@ html body, html body[data-role] { padding-top: calc(14px + env(safe-area-inset-t
   html body #printArea .p-stempel-belum { color: #dc2626 !important; -webkit-text-fill-color: #dc2626 !important; }
   html body #printArea #pWatermark {
     position: absolute; left: 50%; top: 58%; transform: translate(-50%,-50%) rotate(-24deg);
-    font-size: 13px; font-weight: 900; letter-spacing: .08em; white-space: nowrap;
-    color: rgba(15,118,110,.13) !important; -webkit-text-fill-color: rgba(15,118,110,.13) !important;
+    font-size: 12px; font-weight: 900; letter-spacing: .18em; word-spacing: .35em; white-space: nowrap;
+    color: rgba(15,118,110,.09) !important; -webkit-text-fill-color: rgba(15,118,110,.09) !important;
     pointer-events: none; z-index: 0;
   }
   html body #printArea #pVerif, html body #printArea #pSopan { text-align: center !important; }
