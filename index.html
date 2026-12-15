@@ -7906,7 +7906,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             const teks = lunas ? 'LUNAS' : (dp ? 'DP · BELUM LUNAS' : 'BELUM LUNAS');
             const warna = lunas ? '#15803d' : '#dc2626';
             ctx.save();
-            ctx.translate(W - 108, y); ctx.rotate(-0.21); ctx.globalAlpha = 0.82;
+            ctx.translate(190, y); ctx.rotate(-0.21); ctx.globalAlpha = 0.82;
             ctx.font = "bold 19px NotaMono, 'Liberation Mono', monospace"; ctx.textAlign = 'center';
             const w = ctx.measureText(teks).width + 34, h = 40;
             ctx.strokeStyle = warna; ctx.lineWidth = 3;
