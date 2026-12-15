@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-22: pembagian lembar nota thermal diseimbangkan maks 5/lembar (6=3+3, 7=4+3, 8=4+4, 9=5+4, 11=4+4+3). Versi sebelumnya index-21. -->
 <!-- index-21: batas maksimal 5 barang per lembar nota thermal (1-5=1, 6-10=2, 11-15=3). Versi sebelumnya index-20. -->
 <!-- index-20: nota thermal barang banyak dibagi lembar otomatis per 5 item, nomor halaman+kop ringkas lanjutan, total/stempel/QR/terima kasih hanya lembar terakhir, tidak potong tengah item. Versi sebelumnya index-19. -->
 <!-- index-19: print thermal dirapikan kiri-kanan, jarak konsisten, kode/terima kasih tengah, hemat kertas (feed lebih kecil). Versi sebelumnya index-18. -->
@@ -15895,6 +15896,8 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
     var out = [];
     var totalItem = root.querySelectorAll ? root.querySelectorAll('.p-item').length : 0;
     var perLembar = 5, totalLembar = Math.max(1, Math.ceil(totalItem / perLembar)), itemKe = 0;
+    var batasLembar = {}; (function(){ var dasar = Math.floor(totalItem / totalLembar), sisa = totalItem % totalLembar, akum = 0;
+      for (var li = 0; li < totalLembar - 1; li++) { akum += dasar + (li < sisa ? 1 : 0); batasLembar[akum] = li + 2; } })();
     var kopRingkas = (($('namaToko') ? $('namaToko').value : '') || 'TOKO');
     if (totalLembar > 1) out.push({ t: 'Halaman 1/' + totalLembar, c: true, b: true });
     (function walk(el) {
@@ -15934,8 +15937,8 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
         }
         if (n.querySelector('div')) {
           if (cl.contains('p-item')) {
-            if (totalLembar > 1 && itemKe > 0 && itemKe % perLembar === 0) {
-              var hal = Math.floor(itemKe / perLembar) + 1;
+            if (totalLembar > 1 && batasLembar[itemKe]) {
+              var hal = batasLembar[itemKe];
               out.push({ t: rep('-', w) });
               out.push({ t: kopRingkas, c: true, b: true });
               out.push({ t: 'Lanjutan - Halaman ' + hal + '/' + totalLembar, c: true, b: true });
