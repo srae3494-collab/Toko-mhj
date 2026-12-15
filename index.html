@@ -8043,8 +8043,8 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             if (!paksa && localStorage.getItem(kunci)) return;
             kirimKatalogOnline(false);
             const payload = {kode, alias, toko:{nama:document.getElementById('namaToko').value, alamat:document.getElementById('alamatToko').value, telp:document.getElementById('telpToko').value, infoBank:pengaturanToko.infoBank, infoRek:pengaturanToko.infoRek}, nota:t};
-            if (!navigator.onLine) { _antreNotaOnline(payload); return; }
-            _kirimPayloadNotaOnline(payload, kunci).catch(() => _antreNotaOnline(payload));
+            if (!navigator.onLine) { _antreNotaOnline(payload); return Promise.resolve(false); }
+            return _kirimPayloadNotaOnline(payload, kunci).then(() => true).catch(() => { _antreNotaOnline(payload); return false; });
         } catch(e) {}
     }
     function flushAntreNotaOnline() {
@@ -8086,7 +8086,15 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
               .then(() => { _katalogOnlineSibuk = false; });
         } catch(e) { _katalogOnlineSibuk = false; }
     }
-    try { setTimeout(() => kirimKatalogOnline(true), 2000); setTimeout(() => kirimKatalogOnline(true), 9000); setInterval(() => kirimKatalogOnline(_katalogGagal), 60000); window.addEventListener('online', () => kirimKatalogOnline(true)); } catch(e) {}
+    try { /* index-30: katalog WAJIB terkirim saat aplikasi dibuka, tanpa langkah tambahan */
+        const _katalogBuka = () => kirimKatalogOnline(true);
+        setTimeout(_katalogBuka, 500); setTimeout(_katalogBuka, 2000); setTimeout(_katalogBuka, 9000); setTimeout(_katalogBuka, 30000);
+        setInterval(() => kirimKatalogOnline(_katalogGagal), 60000);
+        setInterval(_katalogBuka, 300000);
+        window.addEventListener('online', _katalogBuka);
+        window.addEventListener('focus', _katalogBuka);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) _katalogBuka(); });
+    } catch(e) {}
     function isiQrVerifNota(trx) {
         const t = _trxVerifKanonik(trx);
         kirimNotaOnline(t);
@@ -8111,13 +8119,19 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             if (!navigator.onLine || typeof riwayatTransaksi === 'undefined' || !Array.isArray(riwayatTransaksi)) return;
             riwayatTransaksi.slice(0, 60).forEach((t, i) => {
                 if (!t || !t.no) return;
-                const kode = kodeVerifNota(t), kunci = 'mh_sinkron28_' + t.no + '_' + kode;
+                const kode = kodeVerifNota(t), kunci = 'mh_sinkron30_' + t.no + '_' + kode;
                 if (localStorage.getItem(kunci)) return;
-                setTimeout(() => { try { kirimNotaOnline(t, true, _aliasTahapBayar(t)); localStorage.setItem(kunci, '1'); } catch(e) {} }, 3000 + i * 200);
+                setTimeout(() => { try { const pr = kirimNotaOnline(t, true, _aliasTahapBayar(t)); if (pr && pr.then) pr.then(ok => { if (ok) try { localStorage.setItem(kunci, '1'); } catch(e) {} }); } catch(e) {} }, 1500 + i * 200);
             });
         } catch(e) {}
     }
-    try { setTimeout(sinkronNotaOnlineTerbaru, 1000); window.addEventListener('online', sinkronNotaOnlineTerbaru); } catch(e) {}
+    try { /* index-30: sinkron nota lama diulang sampai terbukti terkirim */
+        setTimeout(sinkronNotaOnlineTerbaru, 800); setTimeout(sinkronNotaOnlineTerbaru, 8000);
+        setInterval(sinkronNotaOnlineTerbaru, 60000);
+        window.addEventListener('online', sinkronNotaOnlineTerbaru);
+        window.addEventListener('focus', sinkronNotaOnlineTerbaru);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) sinkronNotaOnlineTerbaru(); });
+    } catch(e) {}
     function kodeVerifNota(trx) {
         try {
             trx = _trxVerifKanonik(trx);
