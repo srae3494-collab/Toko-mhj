@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-7: piutang No. HP & alamat opsional (nama tetap wajib); input timbangan kg/gram mudah (desimal koma, 500g, 1kg 500g, tombol cepat); muatan pickup bisa pecahan 1/4, 1/3, 1/2, 2/3, 3/4, 1 1/2 (harga/total/modal/stok mengikuti pecahan). Versi sebelumnya: index-6.html -->
 <!-- index-6: perbaikan 23 error audit (stok lusin/box/snapshot, modal skala satuan, mid, nama dobel, diskon, retur semua, qty, piutang, backup atomik mh_, XSS, PIN, cetak, monitoring). Versi sebelumnya: index-5.html -->
 <!-- index-5: backup harga & satuan disatukan ke Cadangan Data utama (satu tombol Unduh Cadangan berisi semua data termasuk harga & satuan, satu tombol Pulihkan; file backup harga-satuan lama tetap bisa dipulihkan). Versi sebelumnya: index-4.html -->
 <!-- index-4: harga nota ikut berubah saat barang diganti (tidak nyangkut harga barang pertama) + backup/pulihkan harga & satuan barang sekaligus. Versi sebelumnya: index-3.html -->
@@ -5391,7 +5392,7 @@ try{var _t=JSON.parse(localStorage.getItem('tb_tema')||'{}'),_d=document.documen
         <div class="form-group">
             <label>Jumlah (Qty) & Satuan:</label>
             <div style="display:flex; gap:6px;">
-                <input type="number" id="jumlahBarang" min="0" step="any" style="flex:1;" placeholder="Qty">
+                <input type="text" inputmode="decimal" autocomplete="off" id="jumlahBarang" style="flex:1;" placeholder="Qty / 1,5 / 1/2">
                 <select id="satuanBarang" style="flex:1;" onchange="toggleSatuanManual()">
                     <option value="">Satuan</option>
                     <option value="Batang">batang</option>
@@ -5399,6 +5400,7 @@ try{var _t=JSON.parse(localStorage.getItem('tb_tema')||'{}'),_d=document.documen
                     <option value="Sak">sak</option>
                     <option value="Meter">meter</option>
                     <option value="Kg">kg</option>
+                    <option value="Gram">gram</option>
                     <option value="Kotak">kotak</option>
                     <option value="Pickup">pickup</option>
                     <option value="Roll">roll</option>
@@ -5407,7 +5409,11 @@ try{var _t=JSON.parse(localStorage.getItem('tb_tema')||'{}'),_d=document.documen
                     <option value="Box">box</option>
                     <option value="Manual">Manual…</option>
                 </select>
-                <input type="text" id="satuanManual" placeholder="Satuan manual" style="flex:1; display:none;" maxlength="20">
+                <input type="text" id="satuanManual" oninput="segarkanQtyBantu()" placeholder="Satuan manual" style="flex:1; display:none;" maxlength="20">
+            </div>
+            <div id="qtyBantu" hidden>
+                <div class="qty-quick" id="qtyBantuBtn" aria-label="Jumlah cepat timbangan atau pecahan"></div>
+                <small class="mb-hint" id="qtyBantuHint"></small>
             </div>
         </div>
         <div class="form-group"><button type="button" class="rp-mode" aria-pressed="true" onclick="setAuto000(!auto000)"><span class="rp-dot"></span><span class="rp-mode-txt"></span></button></div>
@@ -5519,7 +5525,7 @@ try{var _t=JSON.parse(localStorage.getItem('tb_tema')||'{}'),_d=document.documen
                 <div class="form-group">
                     <label for="masterSatuanBarang">Satuan <em style="color:var(--danger)">(wajib)</em></label>
                     <div style="display:flex;gap:6px;">
-                        <select id="masterSatuanBarang" style="flex:1;" onchange="toggleSatuanMasterManual();isiOpsiIsiBox()"><option value="">Pilih satuan</option><option value="Batang">batang</option><option value="Pcs">pcs</option><option value="Sak">sak</option><option value="Meter">meter</option><option value="Kg">kg</option><option value="Kotak">kotak</option><option value="Pickup">pickup</option><option value="Roll">roll</option><option value="Set">set</option><option value="Lusin">lusin</option><option value="Box">box</option><option value="Manual">Manual…</option></select>
+                        <select id="masterSatuanBarang" style="flex:1;" onchange="toggleSatuanMasterManual();isiOpsiIsiBox()"><option value="">Pilih satuan</option><option value="Batang">batang</option><option value="Pcs">pcs</option><option value="Sak">sak</option><option value="Meter">meter</option><option value="Kg">kg</option><option value="Gram">gram</option><option value="Kotak">kotak</option><option value="Pickup">pickup</option><option value="Roll">roll</option><option value="Set">set</option><option value="Lusin">lusin</option><option value="Box">box</option><option value="Manual">Manual…</option></select>
                         <input type="text" id="masterSatuanManual" placeholder="Satuan manual" style="flex:1;display:none;" maxlength="20" oninput="isiOpsiIsiBox()">
                     </div>
                 </div>
@@ -5548,7 +5554,7 @@ try{var _t=JSON.parse(localStorage.getItem('tb_tema')||'{}'),_d=document.documen
                     <div id="masterVarianList"></div>
                     <button type="button" class="btn" style="margin-top:4px" onclick="tambahBarisVarian()">+ Tambah Varian</button>
                     <small class="mb-hint">Stok ikut terpotong sesuai isi varian, mis. jual 1 Roll (isi 50 Meter) memotong 50 Meter, jual 1 Meter memotong 1 Meter.</small>
-                    <datalist id="dlVarianNama"><option value="Roll"><option value="Meter"><option value="Set"><option value="Kotak"><option value="Sak"><option value="Pcs"><option value="Pickup"><option value="Kg"><option value="Batang"></datalist>
+                    <datalist id="dlVarianNama"><option value="Roll"><option value="Meter"><option value="Set"><option value="Kotak"><option value="Sak"><option value="Pcs"><option value="Pickup"><option value="Kg"><option value="Gram"><option value="Batang"></datalist>
                 </div>
                 <div class="form-group">
                     <label for="masterModalBarang">Harga Modal (Rp) <em>(opsional)</em></label>
@@ -6264,6 +6270,8 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         let sat = String(satuan || '').trim().toLowerCase(), utama = String(m && m.satuan || '').trim().toLowerCase();
         if (!m || !sat || sat === utama) return 1;
         let vr = cariVarian(m, sat); if (vr) return Number(vr.isi);
+        if (utama === 'kg' && sat === 'gram') return 0.001;
+        if (utama === 'gram' && sat === 'kg') return 1000;
         if (sat === 'lusin') return 12;
         if (sat === 'box' || sat === 'dus') return Number(m.isiBox) > 0 ? Number(m.isiBox) : 1;
         return 1;
@@ -6478,6 +6486,84 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         document.getElementById('jumlahBarang').value = '1';
         document.getElementById('jumlahBarang').focus();
     }
+
+    /* ===== Input qty mudah: timbangan (kg/gram) & pecahan muatan pickup =====
+       Contoh ketik: 1,5 | 500g | 1kg 500g | 2 ons | 1/2 | 1 1/2 | ¾ */
+    function parseQtyInput(v, satuan) {
+        let t = String(v == null ? '' : v).trim().toLowerCase()
+            .replace(/½/g, ' 1/2').replace(/¼/g, ' 1/4').replace(/¾/g, ' 3/4').replace(/⅓/g, ' 1/3').replace(/⅔/g, ' 2/3')
+            .replace(/\s+/g, ' ').trim();
+        if (!t) return NaN;
+        let sat = String(satuan || '').trim().toLowerCase();
+        /* timbangan dengan satuan tertulis: jumlahkan semua jadi kg */
+        if (/(kg|gram|gr|g|ons)\b/.test(t)) {
+            let totalKg = 0, sisa = t, cocok;
+            const re = /(\d+(?:[.,]\d+)?)\s*(kg|gram|gr|g|ons)\b/g;
+            while ((cocok = re.exec(t)) !== null) {
+                let n = parseFloat(cocok[1].replace(',', '.'));
+                totalKg += cocok[2] === 'kg' ? n : (cocok[2] === 'ons' ? n / 10 : n / 1000);
+                sisa = sisa.replace(cocok[0], ' ');
+            }
+            if (sisa.replace(/[\s+]/g, '') !== '' || !(totalKg > 0)) return NaN;
+            return Math.round((sat === 'gram' ? totalKg * 1000 : totalKg) * 1e6) / 1e6;
+        }
+        /* pecahan campuran / biasa: 1 1/2, 1/2, 3/4 */
+        let m = t.match(/^(?:(\d+(?:[.,]\d+)?)\s+)?(\d+)\s*\/\s*(\d+)$/);
+        if (m) {
+            let utuh = m[1] ? parseFloat(m[1].replace(',', '.')) : 0;
+            if (!(Number(m[3]) > 0)) return NaN;
+            return Math.round((utuh + Number(m[2]) / Number(m[3])) * 1e6) / 1e6;
+        }
+        if (!/^\d+(?:[.,]\d+)?$/.test(t)) return NaN;
+        return Math.round(parseFloat(t.replace(',', '.')) * 1e6) / 1e6;
+    }
+    window.parseQtyInput = parseQtyInput;
+    function fmtQty(it) {
+        let q = Number(it && it.qty), sat = String(it && it.satuan || '').trim().toLowerCase();
+        if (!isFinite(q)) return String(it && it.qty);
+        if (sat === 'pickup') {
+            let utuh = Math.floor(q + 1e-9), sisa = q - utuh;
+            for (let d of [2, 3, 4, 6, 8]) {
+                let n = Math.round(sisa * d);
+                if (n > 0 && n < d && Math.abs(sisa - n / d) < 0.002) return (utuh ? utuh + ' ' : '') + n + '/' + d;
+            }
+            if (sisa < 0.002) return String(utuh);
+        }
+        return String(Math.round(q * 1000) / 1000).replace('.', ',');
+    }
+    window.fmtQty = fmtQty;
+    function qtyInputTeks(it) {
+        if (!it || it.qty === null || it.qty === undefined) return '';
+        return fmtQty(it);
+    }
+    window.qtyInputTeks = qtyInputTeks;
+    function segarkanQtyBantu() {
+        let box = document.getElementById('qtyBantu'), btn = document.getElementById('qtyBantuBtn'), hint = document.getElementById('qtyBantuHint');
+        let sel = document.getElementById('satuanBarang'), man = document.getElementById('satuanManual');
+        if (!box || !btn || !sel) return;
+        let sat = (sel.value === 'Manual' ? (man ? man.value : '') : sel.value).trim().toLowerCase();
+        let opsi = null;
+        if (sat === 'kg') {
+            opsi = [['100g', '0,1'], ['250g', '0,25'], ['500g', '0,5'], ['750g', '0,75'], ['1 kg', '1'], ['1,5 kg', '1,5'], ['2 kg', '2'], ['5 kg', '5'], ['10 kg', '10']];
+            hint.textContent = 'Ketuk timbangan, atau ketik langsung: 1,5 · 500g · 1kg 500g. Harga per kg, total mengikuti timbangan.';
+        } else if (sat === 'gram') {
+            opsi = [['100g', '100'], ['250g', '250'], ['500g', '500'], ['750g', '750'], ['1 kg', '1000'], ['1,5 kg', '1500'], ['2 kg', '2000'], ['5 kg', '5000']];
+            hint.textContent = 'Ketuk timbangan, atau ketik langsung: 500 · 500g · 1kg 500g. Harga per gram, total mengikuti timbangan.';
+        } else if (sat === 'pickup') {
+            opsi = [['1/4', '1/4'], ['1/3', '1/3'], ['1/2', '1/2'], ['2/3', '2/3'], ['3/4', '3/4'], ['1', '1'], ['1 1/2', '1 1/2'], ['2', '2'], ['3', '3']];
+            hint.textContent = 'Ketuk muatan, atau ketik pecahan lain: 1/2 · 1/4 · 1 1/2. Harga per 1 pickup, total & stok mengikuti pecahan.';
+        }
+        if (!opsi) { box.hidden = true; btn.innerHTML = ''; return; }
+        box.hidden = false;
+        btn.innerHTML = opsi.map(o => '<button type="button" data-q="' + o[1] + '">' + o[0] + '</button>').join('');
+        btn.querySelectorAll('button').forEach(b => b.onclick = () => {
+            let q = document.getElementById('jumlahBarang');
+            q.value = b.dataset.q;
+            q.dispatchEvent(new Event('input', { bubbles: true }));
+            q.focus();
+        });
+    }
+    window.segarkanQtyBantu = segarkanQtyBantu;
     function toggleSatuanManual() {
         const select = document.getElementById('satuanBarang');
         const manual = document.getElementById('satuanManual');
@@ -6489,10 +6575,11 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             manual.value = '';
         }
         terapkanHargaSatuan(true);
+        segarkanQtyBantu();
     }
     /* ===== Satuan manual otomatis tersimpan jadi pilihan ===== */
-    const SATUAN_DASAR = ['batang','pcs','sak','meter','kg','kotak','pickup','roll','set','lusin','box'];
-    const SATUAN_DASAR_VAL = ['Batang','Pcs','Sak','Meter','Kg','Kotak','Pickup','Roll','Set','Lusin','Box'];
+    const SATUAN_DASAR = ['batang','pcs','sak','meter','kg','gram','kotak','pickup','roll','set','lusin','box'];
+    const SATUAN_DASAR_VAL = ['Batang','Pcs','Sak','Meter','Kg','Gram','Kotak','Pickup','Roll','Set','Lusin','Box'];
     let SATUAN_MEM = [], _kunciSatuan = '';
     function tambahOpsiSatuan(sat) {
         sat = String(sat || '').trim(); if (!sat) return;
@@ -6527,6 +6614,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             if (cur && cur !== 'Manual' && !penuh.some(v => v.toLowerCase() === cur.toLowerCase())) penuh.push(cur);
             _isiOpsi(sel, penuh, true, cur === 'Manual' ? 'Manual' : cur);
             if (sel.value !== 'Manual') { man.style.display = 'none'; if (!sel.value) man.value = ''; }
+            segarkanQtyBantu();
             return;
         }
         let ok = [];
@@ -6542,6 +6630,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         }
         _isiOpsi(sel, ok, true, denganManual ? 'Manual' : pilih);
         if (!denganManual) { man.style.display = 'none'; man.value = ''; }
+        segarkanQtyBantu();
     }
     document.addEventListener('input', function (e) {
         if (!e.target || e.target.id !== 'namaBarang') return;
@@ -6615,6 +6704,8 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
     function hargaUntukSatuan(m, satuan) {
         let sat = String(satuan || '').trim().toLowerCase();
         if (m && String(m.satuan || '').trim().toLowerCase() === sat) return Number(m.harga);
+        if (m && String(m.satuan || '').trim().toLowerCase() === 'kg' && sat === 'gram') return Number(m.harga) / 1000;
+        if (m && String(m.satuan || '').trim().toLowerCase() === 'gram' && sat === 'kg') return Number(m.harga) * 1000;
         if (m && Array.isArray(m.varian)) { let vv = m.varian.find(x => String(x.nama).trim().toLowerCase() === sat); if (vv && Number(vv.harga) > 0) return Number(vv.harga); }
         if (m) {
             if (sat === 'lusin' && Number(m.hargaLusin) > 0) return Number(m.hargaLusin);
@@ -6756,8 +6847,9 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         if (notaSelesai) resetFormNota(true);
         let nama = document.getElementById('namaBarang').value.trim();
         let qtyVal = document.getElementById('jumlahBarang').value.trim();
-        let qty = qtyVal === "" ? null : parseFloat(String(qtyVal).replace(',', '.'));
-        if (qty !== null && (!isFinite(qty) || qty <= 0)) { alert('Jumlah (qty) harus lebih dari 0. Kosongkan qty bila harga adalah subtotal langsung.'); document.getElementById('jumlahBarang').focus(); return; }
+        let satuanAwal = document.getElementById('satuanBarang').value === 'Manual' ? document.getElementById('satuanManual').value.trim() : document.getElementById('satuanBarang').value;
+        let qty = qtyVal === "" ? null : parseQtyInput(qtyVal, satuanAwal);
+        if (qty !== null && (!isFinite(qty) || qty <= 0)) { alert('Jumlah (qty) harus lebih dari 0. Contoh: 1,5 · 500g · 1kg 500g · 1/2 · 1 1/2. Kosongkan qty bila harga adalah subtotal langsung.'); document.getElementById('jumlahBarang').focus(); return; }
         let satuanSelect = document.getElementById('satuanBarang').value;
         let satuan = satuanSelect === 'Manual' ? document.getElementById('satuanManual').value.trim() : satuanSelect;
         let harga = getRp('hargaBarang');
@@ -6827,7 +6919,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         daftarBelanja.forEach((item, index) => {
             subtotalAll += item.subtotal;
             let displayNama = item.nama === "-" ? "<i>(Tanpa Nama)</i>" : `<b>${esc(item.nama)}</b>`;
-            let displayQtySatuan = item.qty !== null ? `${item.qty} ${esc(item.satuan)}` : `-`;
+            let displayQtySatuan = item.qty !== null ? `${fmtQty(item)} ${esc(item.satuan)}` : `-`;
             let subInfo = item.qty !== null ? `<div class="sub">${displayQtySatuan} × ${item.harga.toLocaleString('id-ID')}</div>` : `<div class="sub">tanpa qty</div>`;
             tbody.insertAdjacentHTML('beforeend', `
                 <tr>
@@ -6896,7 +6988,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             let hp = document.getElementById('noWhatsApp').value.replace(/\D/g, '');
             let tg = document.getElementById('tanggalNota').value;
             if (!nm || nm.toLowerCase() === 'umum') { alert('Nota piutang wajib isi nama pemesan.'); document.getElementById('namaPemesan').focus(); return null; }
-            if (hp.length < 9) { alert('Nota piutang wajib isi No. HP pelanggan (minimal 9 angka).'); document.getElementById('noWhatsApp').focus(); return null; }
+            /* No. HP & alamat opsional untuk piutang; nama pemesan tetap wajib. */
             if (!/^\d{4}-\d{2}-\d{2}$/.test(tg) || isNaN(Date.parse(tg))) { alert('Nota piutang wajib isi tanggal transaksi.'); document.getElementById('tanggalNota').focus(); return null; }
         }
         let metode = splitOn ? 'Split' : document.getElementById('metodeBayar').value;
@@ -6983,7 +7075,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             }
             htmlItem += `<div style="display: flex; justify-content: space-between; padding-left: 2px; font-size: 11px; font-weight: bold; margin-bottom: 2px;">`;
             if (item.qty !== null) {
-                htmlItem += `<span>${item.qty} ${esc(item.satuan)} x ${item.harga.toLocaleString('id-ID')}</span>`;
+                htmlItem += `<span>${fmtQty(item)} ${esc(item.satuan)} x ${item.harga.toLocaleString('id-ID')}</span>`;
             } else {
                 htmlItem += `<span>Subtotal / Item</span>`;
             }
@@ -7081,7 +7173,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             htmlItem += `<div class="p-item">`;
             if (item.nama !== "-") htmlItem += `<div style="font-size:16px;">${esc(item.nama)}</div>`;
             htmlItem += `<div class="p-row" style="font-size:13px; padding-left:2px;">`;
-            htmlItem += item.qty !== null ? `<span>${item.qty} ${esc(item.satuan)} x ${item.harga.toLocaleString('id-ID')}</span>` : `<span>Subtotal / Item</span>`;
+            htmlItem += item.qty !== null ? `<span>${fmtQty(item)} ${esc(item.satuan)} x ${item.harga.toLocaleString('id-ID')}</span>` : `<span>Subtotal / Item</span>`;
             htmlItem += `<span>${item.subtotal.toLocaleString('id-ID')}</span></div></div>`;
         });
         document.getElementById('pDaftarItem').innerHTML = htmlItem;
@@ -7180,7 +7272,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             subtotalAll += item.subtotal;
             if(item.nama !== "-") teks += `*${item.nama}*\n`;
             if(item.qty !== null) {
-                teks += `  ${item.qty} ${item.satuan} x ${item.harga.toLocaleString('id-ID')} = *${item.subtotal.toLocaleString('id-ID')}*\n\n`;
+                teks += `  ${fmtQty(item)} ${item.satuan} x ${item.harga.toLocaleString('id-ID')} = *${item.subtotal.toLocaleString('id-ID')}*\n\n`;
             } else {
                 teks += `  Subtotal = *${item.subtotal.toLocaleString('id-ID')}*\n\n`;
             }
@@ -7312,7 +7404,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
                 wrapMono(item.nama, 38).forEach(baris => { ctx.font = "bold 14px NotaMono, 'Liberation Mono', 'Courier New', monospace"; ctx.fillText(baris, 15, currentY); currentY += 22; });
             }
             ctx.font = "bold 12px NotaMono, 'Liberation Mono', 'Courier New', monospace";
-            let descText = item.qty !== null ? `   ${item.qty} ${item.satuan} x ${item.harga.toLocaleString('id-ID')}` : `   (Nominal Langsung)`;
+            let descText = item.qty !== null ? `   ${fmtQty(item)} ${item.satuan} x ${item.harga.toLocaleString('id-ID')}` : `   (Nominal Langsung)`;
             ctx.fillText(descText, 15, currentY);
             ctx.textAlign = "right";
             ctx.font = "bold 13px NotaMono, 'Liberation Mono', 'Courier New', monospace";
@@ -7674,7 +7766,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         (trx.items || []).forEach(item => {
             if (item.nama && item.nama !== '-') teks += `*${item.nama}*\n`;
             if (item.qty !== null && item.qty !== undefined) {
-                teks += `   ${item.qty} ${item.satuan || ''} × ${_rpWa(item.harga)} = *${_rpWa(item.subtotal)}*\n`;
+                teks += `   ${fmtQty(item)} ${item.satuan || ''} × ${_rpWa(item.harga)} = *${_rpWa(item.subtotal)}*\n`;
             } else {
                 teks += `   Subtotal = *${_rpWa(item.subtotal)}*\n`;
             }
@@ -7802,7 +7894,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
                 ctx.textAlign = 'left';
                 if (it.nama !== '-') wrapMono(it.nama, 38).forEach(b => { ctx.font = 'bold 14px ' + BR; ctx.fillText(b, 15, y); y += 22; });
                 ctx.font = 'bold 12px ' + BR;
-                ctx.fillText(it.qty !== null && it.qty !== undefined ? `   ${it.qty} ${it.satuan} x ${(it.harga || 0).toLocaleString('id-ID')}` : '   (Nominal Langsung)', 15, y);
+                ctx.fillText(it.qty !== null && it.qty !== undefined ? `   ${fmtQty(it)} ${it.satuan} x ${(it.harga || 0).toLocaleString('id-ID')}` : '   (Nominal Langsung)', 15, y);
                 ctx.textAlign = 'right'; ctx.font = 'bold 13px ' + BR;
                 ctx.fillText((it.subtotal || 0).toLocaleString('id-ID'), W - 15, y); y += 34;
             });
@@ -10543,7 +10635,7 @@ var QRCode=req("index"),EC=req("QRErrorCorrectLevel");return {QRCode:QRCode,EC:E
         if (notaSelesai) { toast('Nota ini sudah tersimpan. Untuk mengubahnya, pakai Riwayat → Edit.'); return; }
         editItemIdx = i;
         $('namaBarang').value = it.nama === '-' ? '' : it.nama;
-        $('jumlahBarang').value = it.qty !== null ? it.qty : '';
+        $('jumlahBarang').value = it.qty !== null ? (window.qtyInputTeks ? window.qtyInputTeks(it) : it.qty) : ''; if (window.segarkanQtyBantu) window.segarkanQtyBantu();
         var sel = $('satuanBarang'), man = $('satuanManual'), sat = String(it.satuan || '');
         var opt = Array.prototype.find.call(sel.options, function (o) { return o.value && o.value !== 'Manual' && o.value.toLowerCase() === sat.toLowerCase(); });
         if (!sat) { sel.value = ''; man.style.display = 'none'; man.value = ''; }
