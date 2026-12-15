@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-13: nama pemesan boleh kosong di nota/piutang (tidak wajib), kosong tampil Umum, teks WA sopan menyesuaikan tanpa nama. Versi sebelumnya: index-12.html -->
 <!-- index-12: nota print seperti gambar WA: stempel LUNAS/BELUM LUNAS miring di area total (tidak menindih barang), watermark, kode verifikasi + QR (browser & Bluetooth ESC/POS), rekening lengkap bila belum lunas, penutup sopan. Versi sebelumnya: index-11.html -->
 <!-- index-11: teks nota WA sopan menyertakan nomor rekening pembayaran lengkap dari Pengaturan Struk (bank, atas nama, nomor rekening) di nota belum lunas, rekap, tagihan, dan pengingat piutang. Versi sebelumnya: index-10.html -->
 <!-- index-10: kirim WA nota teks+gambar sekaligus (Web Share), watermark diagonal, kode verifikasi hash, QR verifikasi, metadata PNG. index-9: stok menipis+daftar belanja otomatis, harga langganan per pembeli, nota cepat barang terlaris, pengingat piutang jatuh tempo WA, laporan laba harian/mingguan/bulanan, pengingat backup berkala, scan barcode di nota, kirim nota via WA langsung. Versi sebelumnya: index-8.html -->
@@ -5847,8 +5848,8 @@ input,select,textarea{min-height:48px;padding:10px 12px;box-sizing:border-box;wi
         <h4>Pemesan &amp; catatan</h4>
         <div class="row-flex" style="display:flex; gap:10px;">
             <div class="form-group" style="flex:2;">
-                <label>Atas Nama Pemesan:</label>
-                <input type="text" id="namaPemesan" placeholder="Contoh: Bpk. Fendi / Toko Mungkur">
+                <label>Atas Nama Pemesan (Opsional):</label>
+                <input type="text" id="namaPemesan" placeholder="Kosong = Umum. Contoh: Bpk. Fendi / Toko Mungkur">
             </div>
             <div class="form-group" style="flex:1;">
                 <label>No. HP Pelanggan (Opsional):</label>
@@ -7037,8 +7038,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             let nm = document.getElementById('namaPemesan').value.trim();
             let hp = document.getElementById('noWhatsApp').value.replace(/\D/g, '');
             let tg = document.getElementById('tanggalNota').value;
-            if (!nm || nm.toLowerCase() === 'umum') { alert('Nota piutang wajib isi nama pemesan.'); document.getElementById('namaPemesan').focus(); return null; }
-            /* No. HP & alamat opsional untuk piutang; nama pemesan tetap wajib. */
+            /* Nama pemesan, No. HP & alamat opsional untuk piutang; nama kosong tampil Umum. */
             if (!/^\d{4}-\d{2}-\d{2}$/.test(tg) || isNaN(Date.parse(tg))) { alert('Nota piutang wajib isi tanggal transaksi.'); document.getElementById('tanggalNota').focus(); return null; }
         }
         let metode = splitOn ? 'Split' : document.getElementById('metodeBayar').value;
@@ -7108,12 +7108,8 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         document.getElementById('mKasir').innerText = "Kasir: " + (trx.kasir || 'Admin');
         document.getElementById('mIDNota').innerText = "No: " + noNota(trx);
         let elPemesan = document.getElementById('mPemesan');
-        if (trx.pemesan && trx.pemesan !== 'Umum') {
-            elPemesan.innerText = "Pemesan: " + trx.pemesan;
-            elPemesan.style.display = "block";
-        } else {
-            elPemesan.style.display = "none";
-        }
+        elPemesan.innerText = "Pemesan: " + (String(trx.pemesan || '').trim() || 'Umum');
+        elPemesan.style.display = "block";
         let elHpM = document.getElementById('mHpPemesan'), hpM = tampilHp(trx.hp);
         if (hpM) { elHpM.innerText = "HP: " + hpM; elHpM.style.display = "block"; } else { elHpM.innerText = ""; elHpM.style.display = "none"; }
         let elAlM = document.getElementById('mAlamatPemesan');
@@ -7212,7 +7208,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         document.getElementById('pKasir').innerText = "Kasir: " + (src.kasir || 'Admin');
         document.getElementById('pIDNota').innerText = "No: " + noDariId(src.id);
         let elPemesan = document.getElementById('pPemesan');
-        if (src.pemesan) { elPemesan.innerText = "Pemesan: " + src.pemesan; elPemesan.style.display = "block"; } else { elPemesan.style.display = "none"; }
+        elPemesan.innerText = "Pemesan: " + (String(src.pemesan || '').trim() || 'Umum'); elPemesan.style.display = "block";
         let elHpP = document.getElementById('pHpPemesan'), hpTampil = tampilHp(src.hp);
         if (hpTampil) { elHpP.innerText = "HP: " + hpTampil; elHpP.style.display = "block"; } else { elHpP.innerText = ""; elHpP.style.display = "none"; }
         let elAlP = document.getElementById('pAlamatPemesan');
@@ -7331,10 +7327,12 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
     }
     function generateTeksWaString() {
         let namaToko = document.getElementById('namaToko').value;
-        let namaPemesan = document.getElementById('namaPemesan').value.trim() || 'Bapak/Ibu';
+        let namaAsli = document.getElementById('namaPemesan').value.trim();
+        let namaPemesan = (!namaAsli || namaAsli.toLowerCase() === 'umum') ? 'Umum' : namaAsli;
+        let sapaanWa = namaPemesan === 'Umum' ? 'Bapak/Ibu' : 'Bapak/Ibu *' + namaPemesan + '*';
         let tgl = document.getElementById('tanggalNota').value.split('-').reverse().join('/');
         let jam = document.getElementById('jamNota').value;
-        let teks = `Assalamu'alaikum, selamat ${new Date().getHours()<11?'pagi':new Date().getHours()<15?'siang':new Date().getHours()<19?'sore':'malam'} Bapak/Ibu *${namaPemesan}* 🙏\nTerima kasih sudah berbelanja di *${namaToko}*. Berikut rincian nota Bapak/Ibu, gambar nota juga kami lampirkan:\n\n`;
+        let teks = `Assalamu'alaikum, selamat ${new Date().getHours()<11?'pagi':new Date().getHours()<15?'siang':new Date().getHours()<19?'sore':'malam'} ${sapaanWa} 🙏\nTerima kasih sudah berbelanja di *${namaToko}*. Berikut rincian nota Bapak/Ibu, gambar nota juga kami lampirkan:\n\n`;
         teks += `*${namaToko}*\n`;
         teks += `${document.getElementById('alamatToko').value}\n`;
         teks += `*Telp. ${document.getElementById('telpToko').value}*\n`;
@@ -7438,10 +7436,10 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         ctx.fillText("Tgl: " + tglFormat, 15, 142);
         ctx.textAlign = "right";
         ctx.fillText("Jam: " + (document.getElementById('jamNota').value || ''), width - 15, 142);
-        let namaPemesan = document.getElementById('namaPemesan').value.trim();
+        let namaPemesan = document.getElementById('namaPemesan').value.trim() || 'Umum';
         ctx.textAlign = "left"; ctx.font = "bold 12px NotaMono, 'Liberation Mono', 'Courier New', monospace"; ctx.fillText("No: " + noDariId(editId), 15, 164);
         let currentY = 190;
-        if (namaPemesan) {
+        {
             ctx.textAlign = "left";
             ctx.font = "bold 15px NotaMono, 'Liberation Mono', 'Courier New', monospace";
             ctx.fillText("Pemesan: " + namaPemesan, 15, currentY);
@@ -7833,15 +7831,16 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
     function teksWaTransaksi(trx) {
         let alamat = String(document.getElementById('alamatToko').value || '').trim(), telp = String(document.getElementById('telpToko').value || '').trim();
         let jam = String(trx.tanggal || '').split(' ')[1] || '';
-        let nama = _waNama(trx) || 'Bapak/Ibu';
-        let teks = `Assalamu'alaikum, selamat ${new Date().getHours()<11?'pagi':new Date().getHours()<15?'siang':new Date().getHours()<19?'sore':'malam'} Bapak/Ibu *${nama}* 🙏\nTerima kasih sudah berbelanja di *${_waToko()}*. Berikut rincian nota Bapak/Ibu, gambar nota juga kami lampirkan:\n\n`;
+        let nama = _waNama(trx);
+        let sapaanWa = nama ? 'Bapak/Ibu *' + nama + '*' : 'Bapak/Ibu';
+        let teks = `Assalamu'alaikum, selamat ${new Date().getHours()<11?'pagi':new Date().getHours()<15?'siang':new Date().getHours()<19?'sore':'malam'} ${sapaanWa} 🙏\nTerima kasih sudah berbelanja di *${_waToko()}*. Berikut rincian nota Bapak/Ibu, gambar nota juga kami lampirkan:\n\n`;
         teks += `*${_waToko()}*\n`;
         if (alamat) teks += `${alamat}\n`;
         if (telp) teks += `Telp. ${telp}\n`;
         teks += `${_GARIS_WA}\n`;
         teks += `Nota: *${noNota(trx)}*\n`;
         teks += `Tanggal: ${_tglWa(trx.tanggal)}${jam ? ' · ' + jam : ''}\n`;
-        teks += `Pemesan: ${nama}\n`;
+        teks += `Pemesan: ${nama || 'Umum'}\n`;
         teks += `${_GARIS_WA}\n`;
         (trx.items || []).forEach(item => {
             if (item.nama && item.nama !== '-') teks += `*${item.nama}*\n`;
@@ -7883,7 +7882,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         let total = list.reduce((a, t) => a + (t.total || 0), 0);
         let bayar = list.reduce((a, t) => a + Math.min(t.bayar || 0, t.total || 0), 0);
         let sisa = list.reduce((a, t) => a + (t.kekurangan || 0), 0);
-        let teks = `*${_waToko()}*\nYth. *${n}*, berikut kami sampaikan rekap nota Anda${denganFoto ? ' (foto nota terlampir)' : ''}:\n${_GARIS_WA}\n`;
+        let teks = `*${_waToko()}*\nYth. ${n === 'Bapak/Ibu' ? 'Bapak/Ibu' : '*' + n + '*'}, berikut kami sampaikan rekap nota Anda${denganFoto ? ' (foto nota terlampir)' : ''}:\n${_GARIS_WA}\n`;
         list.forEach((t, i) => {
             teks += `${i + 1}. *${noNota(t)}* · ${_tglWa(t.tanggal)}\n   ${_rpWa(t.total)} · ${t.status === 'LUNAS' ? '✅ Lunas' : 'sisa *' + _rpWa(t.kekurangan) + '*'}\n`;
         });
@@ -7894,8 +7893,8 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
     }
     /* Teks TAGIHAN satu nota (tombol WA di Piutang). denganFoto = true -> ada keterangan "foto nota terlampir" */
     function teksWaTagihan(trx, denganFoto) {
-        let nama = _waNama(trx) || 'Bapak/Ibu';
-        let teks = `Yth. *${nama}*,\nSemoga Anda dalam keadaan sehat dan lancar. Kami dari *${_waToko()}* izin mengingatkan dengan sopan mengenai sisa pembayaran berikut:\n\n`;
+        let nama = _waNama(trx);
+        let teks = `Yth. ${nama ? '*' + nama + '*' : 'Bapak/Ibu'},\nSemoga Anda dalam keadaan sehat dan lancar. Kami dari *${_waToko()}* izin mengingatkan dengan sopan mengenai sisa pembayaran berikut:\n\n`;
         teks += `Nota: *${noNota(trx)}* (${_tglWa(trx.tanggal)})\n`;
         teks += `Total: ${_rpWa(trx.total)}\n`;
         if ((trx.bayar || 0) > 0) teks += `Sudah dibayar: ${_rpWa(trx.bayar)}\n`;
@@ -7909,7 +7908,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
     function teksWaTagihanBanyak(list, nama, denganFoto) {
         let n = (!nama || String(nama).toLowerCase() === 'umum') ? 'Bapak/Ibu' : nama;
         let total = list.reduce((a, t) => a + (t.kekurangan || 0), 0);
-        let teks = `Yth. *${n}*,\nSemoga Anda dalam keadaan sehat dan lancar. Kami dari *${_waToko()}* izin mengingatkan dengan sopan mengenai sisa pembayaran yang belum terselesaikan${denganFoto ? ' (foto nota terlampir)' : ''}:\n\n`;
+        let teks = `Yth. ${n === 'Bapak/Ibu' ? 'Bapak/Ibu' : '*' + n + '*'},\nSemoga Anda dalam keadaan sehat dan lancar. Kami dari *${_waToko()}* izin mengingatkan dengan sopan mengenai sisa pembayaran yang belum terselesaikan${denganFoto ? ' (foto nota terlampir)' : ''}:\n\n`;
         list.forEach((t, i) => {
             teks += `${i + 1}. *${noNota(t)}* · ${_tglWa(t.tanggal)}\n   Total ${_rpWa(t.total)} → sisa *${_rpWa(t.kekurangan)}*\n`;
         });
@@ -8001,7 +8000,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             const buf = new Uint8Array(await blob.arrayBuffer());
             if (buf[0]!==137||buf[1]!==80) return blob;
             const enc = new TextEncoder();
-            const pasangan = [['Title','Nota '+noNota(trx)],['Author',document.getElementById('namaToko').value||''],['Description','Nota asli '+noNota(trx)+' total Rp '+(trx.total||0)+' kode verifikasi '+kodeVerifNota(trx)],['Software','Toko MHJ index-12']];
+            const pasangan = [['Title','Nota '+noNota(trx)],['Author',document.getElementById('namaToko').value||''],['Description','Nota asli '+noNota(trx)+' total Rp '+(trx.total||0)+' kode verifikasi '+kodeVerifNota(trx)],['Software','Toko MHJ index-13']];
             let sisip = [];
             pasangan.forEach(([k,v])=>{ const data=enc.encode(k+'\0'+v); const chunk=new Uint8Array(12+data.length); const dv=new DataView(chunk.buffer);
                 dv.setUint32(0,data.length); chunk.set(enc.encode('tEXt'),4); chunk.set(data,8);
@@ -8014,7 +8013,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
     /* ===== Foto nota (gambar) dari data transaksi, untuk dikirim lewat WhatsApp ===== */
     function _gambarNotaTrx(trx, dry) {
         const W = 380, SC = 2, BR = "NotaMono, 'Liberation Mono', 'Courier New', monospace";
-        const nama = (trx.pemesan && trx.pemesan !== 'Umum') ? trx.pemesan : '';
+        const nama = String(trx.pemesan || '').trim() || 'Umum';
         const tg = String(trx.tanggal || '').split(' ');
         const tglF = tg[0] ? tg[0].split('-').reverse().join('/') : '';
         const logo = document.getElementById('pLogoToko');
@@ -18227,7 +18226,7 @@ function renderTempo(){var box=$('f9Tempo');if(!box)return;var l=piutangTempo();
  box.querySelectorAll('[data-f9tempo]').forEach(function(b){b.onclick=function(){var x=l[Number(b.getAttribute('data-f9tempo'))];
   var toko=($('namaToko')||{}).value||'toko kami';
   var set9=baca('tb_setting',{}),bank9=String((($('settingInfoBank')||{}).value)||set9.infoBank||'').trim(),rek9=String((($('settingInfoRek')||{}).value)||set9.infoRek||'').trim();
-  var teks='Assalamu\'alaikum Bapak/Ibu *'+x.nama+'* 🙏\nKami dari *'+toko+'* izin mengingatkan dengan sopan sisa pembayaran sebesar *'+rp9(x.total)+'* ('+x.nota+' nota, tertua '+x.umur+' hari).'+((bank9||rek9)?'\n\nPembayaran dapat dilakukan melalui transfer:\n'+(bank9?bank9+'\n':'')+(rek9?rek9+'\n':''):'')+'\nApabila sudah membayar, abaikan saja pesan ini dan mohon konfirmasinya. Terima kasih banyak, semoga sehat dan lancar selalu 🙏';
+  var teks='Assalamu\'alaikum '+(kunciNama(x.nama)==='umum'?'Bapak/Ibu':'Bapak/Ibu *'+x.nama+'*')+' 🙏\nKami dari *'+toko+'* izin mengingatkan dengan sopan sisa pembayaran sebesar *'+rp9(x.total)+'* ('+x.nota+' nota, tertua '+x.umur+' hari).'+((bank9||rek9)?'\n\nPembayaran dapat dilakukan melalui transfer:\n'+(bank9?bank9+'\n':'')+(rek9?rek9+'\n':''):'')+'\nApabila sudah membayar, abaikan saja pesan ini dan mohon konfirmasinya. Terima kasih banyak, semoga sehat dan lancar selalu 🙏';
   var no=x.hp;if(no&&no.indexOf('0')===0)no='62'+no.slice(1);
   window.open('https://wa.me/'+(no||'')+'?text='+encodeURIComponent(teks),'_blank','noopener');
   if(window.auditCatat)window.auditCatat('piutang','Pengingat WA','Pengingat piutang '+x.nama+' '+rp9(x.total))}})}
