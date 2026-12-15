@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-15: print thermal diperbaiki (id elemen dibaca sebelum dipakai): QR ESC/POS tercetak, stempel LUNAS/BELUM LUNAS kotak, ucapan terima kasih tercetak, baris watermark nama toko/nomor nota dobel di bawah dihapus, urutan seperti gambar WA. Versi sebelumnya: index-14.html -->
 <!-- index-14: hasil print nota seperti gambar WA contoh stempel: kop toko, garis titik emas, header ITEM/SUBTOTAL, TOTAL/Bayar/Kurang selalu tampil, stempel miring area total, rekening lengkap belum lunas, QR/kode verifikasi, penutup sopan (browser/PDF + thermal Bluetooth). Versi sebelumnya: index-13.html -->
 <!-- index-13: nama pemesan boleh kosong di nota/piutang (tidak wajib), kosong tampil Umum, teks WA sopan menyesuaikan tanpa nama. Versi sebelumnya: index-12.html -->
 <!-- index-12: nota print seperti gambar WA: stempel LUNAS/BELUM LUNAS miring di area total (tidak menindih barang), watermark, kode verifikasi + QR (browser & Bluetooth ESC/POS), rekening lengkap bila belum lunas, penutup sopan. Versi sebelumnya: index-11.html -->
@@ -15857,6 +15858,7 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
     var out = [];
     (function walk(el) {
       for (var n = el.firstElementChild; n; n = n.nextElementSibling) {
+        var cl = n.classList, id = n.id; /* index-15: id/cl harus dibaca sebelum dipakai; sebelumnya terlambat satu elemen sehingga watermark tercetak, stempel+QR+terima kasih terlewat */
         if (n.tagName === 'IMG' || n.tagName === 'CANVAS' || n.tagName === 'SCRIPT' || n.hidden || n.style.display === 'none') continue;
         if (id === 'pWatermark') continue; /* watermark hanya cetak browser; thermal memakai kode + QR */
         if (id === 'pStatusNota') {
@@ -15878,11 +15880,10 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
             var qd = ascii(qrTeks), qlen = qd.length + 3;
             qb.push(0x1D,0x28,0x6B, qlen & 255, (qlen >> 8) & 255, 0x31,0x50,0x30);
             for (var qi = 0; qi < qd.length; qi++) qb.push(qd.charCodeAt(qi));
-            qb.push(0x1D,0x28,0x6B,0x03,0x00,0x31,0x51,0x30, 0x1B,0x61,0x00);
+            qb.push(0x1D,0x28,0x6B,0x03,0x00,0x31,0x51,0x30, 0x0A, 0x1B,0x61,0x00);
             out.push({ raw: qb }); }
           walk(n); continue;
         }
-        var cl = n.classList, id = n.id;
         if (cl.contains('p-line-bold')) { out.push({ t: rep('=', w) }); continue; }
         if (cl.contains('p-line')) { out.push({ t: rep('-', w) }); continue; }
         if (cl.contains('p-row')) {
