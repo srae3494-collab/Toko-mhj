@@ -11,7 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
-<!-- index-33: masa simpan nota online mengikuti status (belum lunas tanpa kedaluwarsa walau lewat 6 bulan, lunas hilang 6 bulan sejak nota dibuat); sinkron 60 nota terbaru + semua nota belum lunas. Versi sebelumnya index-32. -->
+<!-- index-33: masa simpan nota online mengikuti status (belum lunas tanpa kedaluwarsa walau lewat 6 bulan, lunas hilang 6 bulan sejak nota dibuat, lunas sesudah lewat 6 bulan hilang 7 hari sejak lunas); sinkron 60 nota terbaru + semua nota belum lunas. Versi sebelumnya index-32. -->
 <!-- index-31: logo toko dikirim ke worker mhj-nota (tersimpan sekali di KV logo:toko) dan tampil di web nota online, katalog, unduhan PNG/PDF; tombol Chat WA Toko + Telepon di nota/katalog online. Versi sebelumnya index-30. -->
 <!-- index-29: baris kode verifikasi dihapus dari teks WA nota, link nota online tetap. Versi sebelumnya index-28. -->
 <!-- index-28: sinkron ulang nota terbaru saat aplikasi dibuka (nota lama yang sudah lunas ikut berubah di nota online, alias kode tahap bayar lama) + katalog dipaksa terkirim saat aplikasi dibuka dengan retry bila gagal. Versi sebelumnya index-27. -->
@@ -8213,7 +8213,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             if (!navigator.onLine || typeof riwayatTransaksi === 'undefined' || !Array.isArray(riwayatTransaksi)) return;
             /* index-33: 60 nota terbaru + SEMUA nota belum lunas (walau di luar 60),
                agar nota belum lunas tersimpan online tanpa kedaluwarsa dan nota
-               lunas hilang 6 bulan sejak dibuat. Kunci sinkron baru supaya nota lama terkirim ulang
+               lunas hilang 6 bulan sejak dibuat (lunas telat lewat 6 bulan: 7 hari sejak lunas). Kunci sinkron baru supaya nota lama terkirim ulang
                sekali dengan masa simpan mengikuti statusnya. */
             const _belumLunas = t => t && t.status !== 'LUNAS' && Number(t.kekurangan || 0) > 0;
             const _dipilih = [], _sudah = new Set();
