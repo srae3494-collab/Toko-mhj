@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-8: timbangan satuan berat juga pakai pecahan (1/4, 1/2, 3/4, 1 1/2 kg; ketik 1/2, 1/2 kg, 1 1/2 kg; tombol cepat pecahan; tampilan nota/WA/cetak pecahan kg). Versi sebelumnya: index-7.html -->
 <!-- index-7: piutang No. HP & alamat opsional (nama tetap wajib); input timbangan kg/gram mudah (desimal koma, 500g, 1kg 500g, tombol cepat); muatan pickup bisa pecahan 1/4, 1/3, 1/2, 2/3, 3/4, 1 1/2 (harga/total/modal/stok mengikuti pecahan). Versi sebelumnya: index-6.html -->
 <!-- index-6: perbaikan 23 error audit (stok lusin/box/snapshot, modal skala satuan, mid, nama dobel, diskon, retur semua, qty, piutang, backup atomik mh_, XSS, PIN, cetak, monitoring). Versi sebelumnya: index-5.html -->
 <!-- index-5: backup harga & satuan disatukan ke Cadangan Data utama (satu tombol Unduh Cadangan berisi semua data termasuk harga & satuan, satu tombol Pulihkan; file backup harga-satuan lama tetap bisa dipulihkan). Versi sebelumnya: index-4.html -->
@@ -6495,13 +6496,22 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             .replace(/\s+/g, ' ').trim();
         if (!t) return NaN;
         let sat = String(satuan || '').trim().toLowerCase();
-        /* timbangan dengan satuan tertulis: jumlahkan semua jadi kg */
+        /* timbangan dengan satuan tertulis: jumlahkan semua jadi kg;
+           angka boleh pecahan: 1/2 kg, 1 1/2 kg, 1/2 ons */
         if (/(kg|gram|gr|g|ons)\b/.test(t)) {
             let totalKg = 0, sisa = t, cocok;
-            const re = /(\d+(?:[.,]\d+)?)\s*(kg|gram|gr|g|ons)\b/g;
+            const re = /(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)\s*(kg|gram|gr|g|ons)\b|(\d+(?:[.,]\d+)?)\s*(kg|gram|gr|g|ons)\b/g;
             while ((cocok = re.exec(t)) !== null) {
-                let n = parseFloat(cocok[1].replace(',', '.'));
-                totalKg += cocok[2] === 'kg' ? n : (cocok[2] === 'ons' ? n / 10 : n / 1000);
+                let n, unit;
+                if (cocok[4]) {
+                    if (!(Number(cocok[3]) > 0)) return NaN;
+                    n = (cocok[1] ? Number(cocok[1]) : 0) + Number(cocok[2]) / Number(cocok[3]);
+                    unit = cocok[4];
+                } else {
+                    n = parseFloat(cocok[5].replace(',', '.'));
+                    unit = cocok[6];
+                }
+                totalKg += unit === 'kg' ? n : (unit === 'ons' ? n / 10 : n / 1000);
                 sisa = sisa.replace(cocok[0], ' ');
             }
             if (sisa.replace(/[\s+]/g, '') !== '' || !(totalKg > 0)) return NaN;
@@ -6512,7 +6522,10 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         if (m) {
             let utuh = m[1] ? parseFloat(m[1].replace(',', '.')) : 0;
             if (!(Number(m[3]) > 0)) return NaN;
-            return Math.round((utuh + Number(m[2]) / Number(m[3])) * 1e6) / 1e6;
+            let pecahan = utuh + Number(m[2]) / Number(m[3]);
+            /* satuan gram: pecahan dibaca pecahan kg (1/2 = 500 gram) */
+            if (sat === 'gram') pecahan *= 1000;
+            return Math.round(pecahan * 1e6) / 1e6;
         }
         if (!/^\d+(?:[.,]\d+)?$/.test(t)) return NaN;
         return Math.round(parseFloat(t.replace(',', '.')) * 1e6) / 1e6;
@@ -6521,7 +6534,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
     function fmtQty(it) {
         let q = Number(it && it.qty), sat = String(it && it.satuan || '').trim().toLowerCase();
         if (!isFinite(q)) return String(it && it.qty);
-        if (sat === 'pickup') {
+        if (sat === 'pickup' || sat === 'kg') {
             let utuh = Math.floor(q + 1e-9), sisa = q - utuh;
             for (let d of [2, 3, 4, 6, 8]) {
                 let n = Math.round(sisa * d);
@@ -6544,11 +6557,11 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         let sat = (sel.value === 'Manual' ? (man ? man.value : '') : sel.value).trim().toLowerCase();
         let opsi = null;
         if (sat === 'kg') {
-            opsi = [['100g', '0,1'], ['250g', '0,25'], ['500g', '0,5'], ['750g', '0,75'], ['1 kg', '1'], ['1,5 kg', '1,5'], ['2 kg', '2'], ['5 kg', '5'], ['10 kg', '10']];
-            hint.textContent = 'Ketuk timbangan, atau ketik langsung: 1,5 · 500g · 1kg 500g. Harga per kg, total mengikuti timbangan.';
+            opsi = [['100g', '0,1'], ['1/4 kg', '1/4'], ['1/2 kg', '1/2'], ['3/4 kg', '3/4'], ['1 kg', '1'], ['1 1/2 kg', '1 1/2'], ['2 kg', '2'], ['2 1/2 kg', '2 1/2'], ['5 kg', '5'], ['10 kg', '10']];
+            hint.textContent = 'Ketuk timbangan, atau ketik langsung: 1/2 · 1/4 · 1 1/2 · 1,5 · 500g. Harga per kg, total mengikuti timbangan.';
         } else if (sat === 'gram') {
-            opsi = [['100g', '100'], ['250g', '250'], ['500g', '500'], ['750g', '750'], ['1 kg', '1000'], ['1,5 kg', '1500'], ['2 kg', '2000'], ['5 kg', '5000']];
-            hint.textContent = 'Ketuk timbangan, atau ketik langsung: 500 · 500g · 1kg 500g. Harga per gram, total mengikuti timbangan.';
+            opsi = [['100g', '100'], ['1/4 kg', '1/4'], ['1/2 kg', '1/2'], ['3/4 kg', '3/4'], ['1 kg', '1 kg'], ['1 1/2 kg', '1 1/2'], ['2 kg', '2 kg'], ['5 kg', '5 kg']];
+            hint.textContent = 'Ketuk timbangan, atau ketik langsung: 1/2 · 1/4 · 500 · 500g. Pecahan dibaca kg (1/2 = 500g). Harga per gram, total mengikuti timbangan.';
         } else if (sat === 'pickup') {
             opsi = [['1/4', '1/4'], ['1/3', '1/3'], ['1/2', '1/2'], ['2/3', '2/3'], ['3/4', '3/4'], ['1', '1'], ['1 1/2', '1 1/2'], ['2', '2'], ['3', '3']];
             hint.textContent = 'Ketuk muatan, atau ketik pecahan lain: 1/2 · 1/4 · 1 1/2. Harga per 1 pickup, total & stok mengikuti pecahan.';
