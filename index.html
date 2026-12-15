@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-29: baris kode verifikasi dihapus dari teks WA nota, link nota online tetap. Versi sebelumnya index-28. -->
 <!-- index-28: sinkron ulang nota terbaru saat aplikasi dibuka (nota lama yang sudah lunas ikut berubah di nota online, alias kode tahap bayar lama) + katalog dipaksa terkirim saat aplikasi dibuka dengan retry bila gagal. Versi sebelumnya index-27. -->
 <!-- index-27: teks WA nota selalu sertakan link nota online yang bisa diklik (nota, rekap, tagihan, tagihan banyak, teks form) sehingga gambar tidak wajib; halaman nota online ada tombol Unduh Gambar (PNG) dan Unduh PDF. Versi sebelumnya index-26. -->
 <!-- index-25: nota online ikut berubah saat lunas/dicicil/diedit (kirim ulang paksa + alias kode lama, QR lama membuka status terbaru; antrean offline) + QR link path bersih /n/<no>/<kode> tanpa ?k=, WA sertakan link nota online klik, petunjuk scan kamera HP di bawah QR, format lama ?k= tetap didukung, dan harga nota yang diubah dari master ditawari simpan ke master barang atau nota saja. Versi sebelumnya index-24. -->
@@ -8129,7 +8130,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             return hex.slice(0,4) + '-' + hex.slice(4,8) + '-' + hex.slice(8,12);
         } catch (e) { return ''; }
     }
-    function barisVerifWa(trx) { const k = kodeVerifNota(trx); return k ? `🔒 Kode verifikasi nota: *${k}*\n🔗 *Lihat & unduh nota online (klik link ini, gambar tidak wajib):*\n${isiQrVerifNota(trx)}\n` : ''; }
+    function barisVerifWa(trx) { const k = kodeVerifNota(trx); return k ? `🔗 *Lihat & unduh nota online (klik link ini):*\n${isiQrVerifNota(trx)}\n` : ''; }
     function gambarQrVerif(ctx, trx, cx, y, ukuran) {
         try {
             if (!window.QRLib) return false;
