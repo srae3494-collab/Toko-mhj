@@ -11,7 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
-<!-- index-9: stok menipis+daftar belanja otomatis, harga langganan per pembeli, nota cepat barang terlaris, pengingat piutang jatuh tempo WA, laporan laba harian/mingguan/bulanan, pengingat backup berkala, scan barcode di nota, kirim nota via WA langsung. Versi sebelumnya: index-8.html -->
+<!-- index-10: kirim WA nota teks+gambar sekaligus (Web Share), watermark diagonal, kode verifikasi hash, QR verifikasi, metadata PNG. index-9: stok menipis+daftar belanja otomatis, harga langganan per pembeli, nota cepat barang terlaris, pengingat piutang jatuh tempo WA, laporan laba harian/mingguan/bulanan, pengingat backup berkala, scan barcode di nota, kirim nota via WA langsung. Versi sebelumnya: index-8.html -->
 <!-- index-8: timbangan satuan berat juga pakai pecahan (1/4, 1/2, 3/4, 1 1/2 kg; ketik 1/2, 1/2 kg, 1 1/2 kg; tombol cepat pecahan; tampilan nota/WA/cetak pecahan kg). Versi sebelumnya: index-7.html -->
 <!-- index-7: piutang No. HP & alamat opsional (nama tetap wajib); input timbangan kg/gram mudah (desimal koma, 500g, 1kg 500g, tombol cepat); muatan pickup bisa pecahan 1/4, 1/3, 1/2, 2/3, 3/4, 1 1/2 (harga/total/modal/stok mengikuti pecahan). Versi sebelumnya: index-6.html -->
 <!-- index-6: perbaikan 23 error audit (stok lusin/box/snapshot, modal skala satuan, mid, nama dobel, diskon, retur semua, qty, piutang, backup atomik mh_, XSS, PIN, cetak, monitoring). Versi sebelumnya: index-5.html -->
@@ -7805,7 +7805,8 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             teks += `Sisa pembayaran: *${_rpWa(trx.kekurangan)}*\n`;
             teks += `Status: _${trx.dp ? 'DP · ' : ''}BELUM LUNAS_\n`;
         }
-        teks += `${_GARIS_WA}\n\n`;
+        teks += `${_GARIS_WA}\n`;
+        teks += barisVerifWa(trx);
         if (trx.status !== 'LUNAS') teks += _waRek();
         teks += _waPenutup();
         return _waRapi(teks);
@@ -7834,6 +7835,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         if ((trx.bayar || 0) > 0) teks += `Sudah dibayar: ${_rpWa(trx.bayar)}\n`;
         teks += `*Sisa pembayaran: ${_rpWa(trx.kekurangan)}*\n`;
         if (denganFoto) teks += `\nRincian nota kami lampirkan pada foto.\n`;
+        teks += barisVerifWa(trx);
         teks += `\n${_waRek()}Mohon kesediaan Bapak/Ibu untuk menyelesaikan pembayaran tersebut. Apabila sudah melakukan pembayaran, mohon abaikan pesan ini dan berkenan mengonfirmasi kepada kami. Terima kasih atas perhatian dan kerja samanya 🙏` + waBarisWebsite();
         return _waRapi(teks);
     }
@@ -7869,6 +7871,63 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         if (cur) out.push(cur);
         ctx.restore();
         return out.length ? out : [''];
+    }
+
+    /* ===== Verifikasi nota anti-edit: kode hash dari isi nota =====
+       Gambar tetap bisa diedit orang; kode ini berubah bila isi nota diubah,
+       jadi nota asli bisa dicocokkan dengan kode di teks WA / catatan toko. */
+    function kodeVerifNota(trx) {
+        try {
+            const isi = JSON.stringify([noNota(trx), trx.tanggal, trx.pemesan, (trx.items||[]).map(i=>[i.nama,i.qty,i.satuan,i.harga,i.subtotal]), trx.diskon||0, trx.total||0, trx.bayar||0, trx.kekurangan||0, trx.status]);
+            let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+            for (let i = 0; i < isi.length; i++) { const c = isi.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+            h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+            h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+            const hex = ((h2 >>> 0).toString(16).padStart(8,'0') + (h1 >>> 0).toString(16).padStart(8,'0')).toUpperCase();
+            return hex.slice(0,4) + '-' + hex.slice(4,8) + '-' + hex.slice(8,12);
+        } catch (e) { return ''; }
+    }
+    function barisVerifWa(trx) { const k = kodeVerifNota(trx); return k ? `🔒 Kode verifikasi nota: *${k}*\n` : ''; }
+    function gambarQrVerif(ctx, trx, cx, y, ukuran) {
+        try {
+            if (!window.QRLib) return false;
+            const isi = 'MHJ-NOTA|' + noNota(trx) + '|' + (trx.total||0) + '|' + kodeVerifNota(trx);
+            const qr = new window.QRLib.QRCode(0, window.QRLib.EC.M); qr.addData(isi); qr.make();
+            const n = qr.getModuleCount(), sel = ukuran / n, x0 = cx - ukuran/2;
+            ctx.fillStyle = '#fff'; ctx.fillRect(x0-6, y-6, ukuran+12, ukuran+12);
+            ctx.fillStyle = '#000';
+            for (let r=0;r<n;r++) for (let c=0;c<n;c++) if (qr.isDark(r,c)) ctx.fillRect(x0+c*sel, y+r*sel, Math.ceil(sel), Math.ceil(sel));
+            return true;
+        } catch (e) { return false; }
+    }
+    function watermarkNota(ctx, W, H, trx) {
+        try {
+            const toko = (document.getElementById('namaToko').value || 'TOKO').toUpperCase();
+            const teks = toko + ' · ' + noNota(trx) + ' · ' + kodeVerifNota(trx);
+            ctx.save(); ctx.translate(W/2, H/2); ctx.rotate(-0.45);
+            ctx.font = "bold 17px NotaMono, 'Liberation Mono', monospace"; ctx.textAlign = 'center';
+            ctx.fillStyle = 'rgba(15,118,110,0.10)';
+            for (let y=-H; y<=H; y+=92) for (let x=-W; x<=W; x+=330) ctx.fillText(teks, x + ((y/92)%2?80:0), y);
+            ctx.restore();
+            ctx.strokeStyle = 'rgba(15,118,110,0.55)'; ctx.lineWidth = 2; ctx.strokeRect(4,4,W-8,H-8);
+        } catch (e) {}
+    }
+    /* Sisipkan metadata tEXt ke PNG (judul, toko, nomor + kode verifikasi) */
+    function _crc32(bytes) { let t=_crc32.t; if(!t){t=_crc32.t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}} let c=0xFFFFFFFF; for(let i=0;i<bytes.length;i++)c=t[(c^bytes[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+    async function _pngMetadata(blob, trx) {
+        try {
+            const buf = new Uint8Array(await blob.arrayBuffer());
+            if (buf[0]!==137||buf[1]!==80) return blob;
+            const enc = new TextEncoder();
+            const pasangan = [['Title','Nota '+noNota(trx)],['Author',document.getElementById('namaToko').value||''],['Description','Nota asli '+noNota(trx)+' total Rp '+(trx.total||0)+' kode verifikasi '+kodeVerifNota(trx)],['Software','Toko MHJ index-10']];
+            let sisip = [];
+            pasangan.forEach(([k,v])=>{ const data=enc.encode(k+'\0'+v); const chunk=new Uint8Array(12+data.length); const dv=new DataView(chunk.buffer);
+                dv.setUint32(0,data.length); chunk.set(enc.encode('tEXt'),4); chunk.set(data,8);
+                dv.setUint32(8+data.length,_crc32(chunk.subarray(4,8+data.length))); sisip.push(chunk); });
+            // sisip sesudah IHDR (8 byte tanda + 25 byte chunk IHDR)
+            const out = new Blob([buf.subarray(0,33), ...sisip, buf.subarray(33)], {type:'image/png'});
+            return out;
+        } catch (e) { return blob; }
     }
     /* ===== Foto nota (gambar) dari data transaksi, untuk dikirim lewat WhatsApp ===== */
     function _gambarNotaTrx(trx, dry) {
@@ -7948,6 +8007,16 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             blok(selisih >= 0 ? '' : (pengaturanToko.infoRek || ''), 'bold 13px ' + BR, 18, 6);
             blok(pengaturanToko.footer || '', 'bold 11px ' + BR, 16, 6);
             if (trx.catatan) blok(trx.catatan, 'italic bold 10px ' + BR, 14, 6);
+            drawDottedLine(ctx, 15, y, W - 15, y); y += 18;
+            ctx.textAlign = 'center'; ctx.font = 'bold 10px ' + BR; ctx.fillStyle = '#0f766e';
+            ctx.fillText('🔒 NOTA ASLI · KODE VERIFIKASI', W/2, y); y += 16;
+            ctx.font = 'bold 14px ' + BR; ctx.fillStyle = '#000';
+            ctx.fillText(kodeVerifNota(trx), W/2, y); y += 12;
+            if (gambarQrVerif(ctx, trx, W/2, y, 92)) y += 104;
+            ctx.font = '9px ' + BR; ctx.fillStyle = '#555';
+            ctx.fillText('Scan QR / cocokkan kode dengan teks WA.', W/2, y); y += 12;
+            ctx.fillText('Kode berubah bila isi nota diedit.', W/2, y); y += 6;
+            ctx.fillStyle = '#000';
             return y + 12;
         }
         // Pass 1: ukur tinggi. Pass 2: gambar sungguhan.
@@ -7959,6 +8028,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         ctx.scale(SC, SC);
         ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, tinggi);
         gambar(ctx);
+        watermarkNota(ctx, W, tinggi, trx);
         return c;
     }
     const _cacheNota = new Map();
@@ -8007,10 +8077,11 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
     function _fileNotaTrxBuat(trx) {
         return new Promise((ok, gagal) => {
             try {
-                _gambarNotaTrx(trx).toBlob(b => {
+                _gambarNotaTrx(trx).toBlob(async b => {
                     if (!b) return gagal(new Error('gagal membuat gambar'));
+                    b = await _pngMetadata(b, trx);
                     const n = 'Nota_' + String(noNota(trx)).replace(/[^\w-]+/g, '') + '_' + String(trx.pemesan || 'Umum').replace(/[^\w-]+/g, '_') + '.png';
-                    ok(new File([b], n, { type: 'image/png' }));
+                    ok(new File([b], n, { type: 'image/png', lastModified: Date.now() }));
                 }, 'image/png');
             } catch (e) { gagal(e); }
         });
@@ -8087,6 +8158,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
     function pilihModeKirimWa(judul, onPilih) { onPilih('both'); }
     /* Riwayat & Piutang memakai alur yang sama: sekali ketuk, foto nota + teks langsung dikirim.
        onSelesai (opsional) dipanggil setelah pengguna memilih (tidak dipanggil bila dibatalkan). */
+    window.kirimWaDenganFoto = kirimWaDenganFoto; window.teksWaTransaksi = teksWaTransaksi; window.kodeVerifNota = kodeVerifNota;
     function kirimWaRiwayat(id, onSelesai) {
         let trx = riwayatTransaksi.find(t => t.id === id);
         if (!trx) return;
@@ -18060,12 +18132,14 @@ window.f9KirimWaNota=function(){
  var edit=false;try{edit=!!editId}catch(e){}
  if(!items.length&&!edit){alert('Daftar belanjaan masih kosong!');return}
  if(typeof window.catatTransaksiKeSistem==='function'&&!window.catatTransaksiKeSistem())return;
- var teks=typeof window.generateTeksWaString==='function'?window.generateTeksWaString():'';
- if(!teks){alert('Isi nota belum bisa dibuat.');return}
- var no='';try{no=typeof window.formatNoWa==='function'?window.formatNoWa(($('noWhatsApp')||{}).value||''):String(($('noWhatsApp')||{}).value||'').replace(/\D/g,'')}catch(e){}
- if(no&&no.length<9)no='';
- if(window.auditCatat)window.auditCatat('nota','Kirim WA','Nota dikirim via WhatsApp'+(no?' ke nomor pembeli':' (pilih kontak)'));
- window.open('https://wa.me/'+no+'?text='+encodeURIComponent(teks),'_blank','noopener')};
+ var trx=null;try{trx=(typeof riwayatTransaksi!=='undefined'?riwayatTransaksi:[]).find(function(t){return String(t.id)===String(editId)})}catch(e){}
+ if(window.auditCatat)window.auditCatat('nota','Kirim WA','Nota dikirim via WhatsApp teks+gambar');
+ if(trx&&typeof window.kirimWaDenganFoto==='function'){
+   var teks=typeof window.teksWaTransaksi==='function'?window.teksWaTransaksi(trx):window.generateTeksWaString();
+   window.kirimWaDenganFoto([trx],teks,trx.hp||(($('noWhatsApp')||{}).value||''),'both');return}
+ var teks2=typeof window.generateTeksWaString==='function'?window.generateTeksWaString():'';
+ var no='';try{no=typeof window.formatNoWa==='function'?window.formatNoWa(($('noWhatsApp')||{}).value||''):''}catch(e){}
+ window.open('https://wa.me/'+no+'?text='+encodeURIComponent(teks2),'_blank','noopener')};
 
 /* ---------- pasang panel ---------- */
 function buat(id,html){var d=document.createElement('section');d.className='card f9-card';d.id=id;d.innerHTML=html;return d}
