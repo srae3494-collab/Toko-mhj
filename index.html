@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-25: nota online ikut berubah saat lunas/dicicil/diedit (kirim ulang paksa + alias kode lama, QR lama membuka status terbaru; antrean offline). Versi sebelumnya index-24. -->
 <!-- index-24: rata tengah teks akhir thermal sesudah QR, kontras modal potong kertas, watermark berjarak jelas. Versi sebelumnya index-23. -->
 <!-- index-23: print multi-lembar berhenti sesudah tiap lembar untuk dipotong, tombol Lanjut Lembar Berikutnya. Versi sebelumnya index-22. -->
 <!-- index-22: pembagian lembar nota thermal diseimbangkan maks 5/lembar (6=3+3, 7=4+3, 8=4+4, 9=5+4, 11=4+4+3). Versi sebelumnya index-21. -->
@@ -7055,6 +7056,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         let metode = splitOn ? 'Split' : document.getElementById('metodeBayar').value;
         let tglStr = document.getElementById('tanggalNota').value + ' ' + document.getElementById('jamNota').value;
         let lama = editId ? riwayatTransaksi.find(t => t.id === editId) : null;
+        let kodeLamaOnline = ''; try { if (lama && typeof kodeVerifNota === 'function') kodeLamaOnline = kodeVerifNota(lama); } catch(e) {}
         if (lama) ubahStok(lama.items, +1);
         let paid = Math.min(bayar, total), pemb = [];
         if (lama) {
@@ -7096,7 +7098,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             return null;
         }
         notaSelesai = true;
-        try { if (typeof kirimNotaOnline === 'function') kirimNotaOnline(trx); } catch(e) {}
+        try { if (typeof kirimNotaOnline === 'function') kirimNotaOnline(trx, true, kodeLamaOnline ? [kodeLamaOnline] : []); } catch(e) {}
         window.suaraNotaTerakhir = { id: trx.id, total: total, kembali: selisih > 0 ? selisih : 0, kurang: selisih < 0 ? -selisih : 0 };
         renderQuickList();
         return trx;
@@ -7770,12 +7772,14 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         let jml = parseInt(String(v).replace(/[^\d]/g, ''), 10);
         if (isNaN(jml) || jml <= 0) { alert('Jumlah tidak valid!'); return; }
         jml = Math.min(jml, trx.kekurangan);
+        let kodeLamaOnline = ''; try { kodeLamaOnline = kodeVerifNota(trx); } catch(e) {}
         trx.pembayaran = listBayar(trx).slice();
         trx.pembayaran.push({ tgl: hariIni(), jumlah: jml, metode: document.getElementById('metodeCicilan').value });
         trx.bayar += jml;
         trx.kekurangan = Math.max(0, trx.total - trx.bayar);
         if (trx.kekurangan === 0) trx.status = 'LUNAS';
         save('tb_riwayat', riwayatTransaksi);
+        try { kirimNotaOnline(trx, true, kodeLamaOnline ? [kodeLamaOnline] : []); } catch(e) {}
         renderPiutang(); renderRiwayat(); updateLaporan();
         alert(trx.status === 'LUNAS' ? 'Lunas!' : `Tercatat. Sisa hutang Rp ${trx.kekurangan.toLocaleString('id-ID')}`);
     }
@@ -7795,7 +7799,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         if (isNaN(jml) || jml <= 0) { alert('Jumlah tidak valid!'); return; }
         jml = Math.min(jml, total);
         let sisaUang = jml, bagi = [];
-        notas.forEach(t => { if (sisaUang <= 0) return; let a = Math.min(sisaUang, t.kekurangan); sisaUang -= a; bagi.push({ t: t, a: a }); });
+        notas.forEach(t => { if (sisaUang <= 0) return; let a = Math.min(sisaUang, t.kekurangan); sisaUang -= a; let kl=''; try { kl = kodeVerifNota(t); } catch(e) {} bagi.push({ t: t, a: a, kodeLama: kl }); });
         let ringkas = bagi.map(x => `• ${noNota(x.t)}: ${rpf(x.a)}${x.a >= x.t.kekurangan ? ' (lunas)' : ' (sisa ' + rpf(x.t.kekurangan - x.a) + ')'}`).join('\n');
         if (!confirm(`Catat pembayaran ${rpf(jml)} untuk ${nama}?\n\n${ringkas}\n\nSisa piutang pelanggan: ${rpf(total - jml)}`)) return;
         let metode = document.getElementById('metodeCicilan').value, tgl = hariIni();
@@ -7808,6 +7812,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             if (t.kekurangan === 0) t.status = 'LUNAS';
         });
         save('tb_riwayat', riwayatTransaksi);
+        bagi.forEach(x => { try { kirimNotaOnline(x.t, true, x.kodeLama ? [x.kodeLama] : []); } catch(e) {} });
         renderPiutang(); renderRiwayat(); updateLaporan();
         try { renderPaymentHistory(); mhRenderDashboard(); } catch (e) {}
         alert(total - jml === 0 ? `Tercatat ${rpf(jml)}. Semua nota ${nama} lunas!` : `Tercatat ${rpf(jml)} untuk ${bagi.length} nota. Sisa piutang ${nama}: ${rpf(total - jml)}`);
@@ -7966,17 +7971,59 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         return trx || {};
     }
     const NOTA_ONLINE_URL = 'https://mhj-nota.h22397312.workers.dev';
-    function kirimNotaOnline(trx) {
+    /* index-25: kode verifikasi berubah bila bayar/status/isi nota berubah.
+       Kode-kode lama disimpan sebagai alias agar QR yang sudah tercetak/terkirim
+       tetap membuka nota online dengan status TERBARU (lunas/cicilan/edit). */
+    function _aliasNotaOnline(no, tambah) {
+        let map = {};
+        try { map = JSON.parse(localStorage.getItem('mh_nota_online_alias') || '{}') || {}; } catch(e) { map = {}; }
+        let list = Array.isArray(map[no]) ? map[no] : [];
+        (tambah || []).forEach(k => { if (k && list.indexOf(k) < 0) list.push(k); });
+        list = list.slice(-20);
+        map[no] = list;
+        try { localStorage.setItem('mh_nota_online_alias', JSON.stringify(map)); } catch(e) {}
+        return list;
+    }
+    function _antreNotaOnline(payload) {
         try {
-            const t = _trxVerifKanonik(trx);
-            if (!t || !t.no || !navigator.onLine) return;
-            const kode = kodeVerifNota(t);
-            const kunci = 'mh_nota_online_' + t.no + '_' + kode;
-            if (localStorage.getItem(kunci)) return;
-            fetch(NOTA_ONLINE_URL + '/nota', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({kode, toko:{nama:document.getElementById('namaToko').value, alamat:document.getElementById('alamatToko').value, telp:document.getElementById('telpToko').value, infoBank:pengaturanToko.infoBank, infoRek:pengaturanToko.infoRek}, nota:t})})
-              .then(r=>{ if(r.ok) localStorage.setItem(kunci,'1'); }).catch(()=>{});
+            let q = JSON.parse(localStorage.getItem('mh_nota_online_antre') || '{}') || {};
+            q[payload.nota.no] = payload;
+            localStorage.setItem('mh_nota_online_antre', JSON.stringify(q));
         } catch(e) {}
     }
+    function _kirimPayloadNotaOnline(payload, kunci) {
+        return fetch(NOTA_ONLINE_URL + '/nota', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)})
+          .then(r => {
+              if (!r.ok) throw new Error('http ' + r.status);
+              try {
+                  if (kunci) localStorage.setItem(kunci, '1');
+                  let q = JSON.parse(localStorage.getItem('mh_nota_online_antre') || '{}') || {};
+                  if (q[payload.nota.no] && q[payload.nota.no].kode === payload.kode) { delete q[payload.nota.no]; localStorage.setItem('mh_nota_online_antre', JSON.stringify(q)); }
+              } catch(e) {}
+          });
+    }
+    function kirimNotaOnline(trx, paksa, aliasTambahan) {
+        try {
+            const t = _trxVerifKanonik(trx);
+            if (!t || !t.no) return;
+            const kode = kodeVerifNota(t);
+            if (!kode) return;
+            const alias = _aliasNotaOnline(t.no, (aliasTambahan || []).concat([kode]));
+            const kunci = 'mh_nota_online_' + t.no + '_' + kode;
+            if (!paksa && localStorage.getItem(kunci)) return;
+            const payload = {kode, alias, toko:{nama:document.getElementById('namaToko').value, alamat:document.getElementById('alamatToko').value, telp:document.getElementById('telpToko').value, infoBank:pengaturanToko.infoBank, infoRek:pengaturanToko.infoRek}, nota:t};
+            if (!navigator.onLine) { _antreNotaOnline(payload); return; }
+            _kirimPayloadNotaOnline(payload, kunci).catch(() => _antreNotaOnline(payload));
+        } catch(e) {}
+    }
+    function flushAntreNotaOnline() {
+        try {
+            if (!navigator.onLine) return;
+            let q = JSON.parse(localStorage.getItem('mh_nota_online_antre') || '{}') || {};
+            Object.keys(q).forEach(no => { _kirimPayloadNotaOnline(q[no], 'mh_nota_online_' + no + '_' + q[no].kode).catch(() => {}); });
+        } catch(e) {}
+    }
+    try { window.addEventListener('online', flushAntreNotaOnline); setTimeout(flushAntreNotaOnline, 4000); } catch(e) {}
     function isiQrVerifNota(trx) {
         const t = _trxVerifKanonik(trx);
         kirimNotaOnline(t);
