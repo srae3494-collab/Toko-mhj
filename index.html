@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-33: masa simpan nota online mengikuti status (belum lunas tanpa kedaluwarsa walau lewat 6 bulan, lunas hilang 6 bulan sejak nota dibuat); sinkron 60 nota terbaru + semua nota belum lunas. Versi sebelumnya index-32. -->
 <!-- index-31: logo toko dikirim ke worker mhj-nota (tersimpan sekali di KV logo:toko) dan tampil di web nota online, katalog, unduhan PNG/PDF; tombol Chat WA Toko + Telepon di nota/katalog online. Versi sebelumnya index-30. -->
 <!-- index-29: baris kode verifikasi dihapus dari teks WA nota, link nota online tetap. Versi sebelumnya index-28. -->
 <!-- index-28: sinkron ulang nota terbaru saat aplikasi dibuka (nota lama yang sudah lunas ikut berubah di nota online, alias kode tahap bayar lama) + katalog dipaksa terkirim saat aplikasi dibuka dengan retry bila gagal. Versi sebelumnya index-27. -->
@@ -8210,9 +8211,20 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
     function sinkronNotaOnlineTerbaru() {
         try {
             if (!navigator.onLine || typeof riwayatTransaksi === 'undefined' || !Array.isArray(riwayatTransaksi)) return;
-            riwayatTransaksi.slice(0, 60).forEach((t, i) => {
+            /* index-33: 60 nota terbaru + SEMUA nota belum lunas (walau di luar 60),
+               agar nota belum lunas tersimpan online tanpa kedaluwarsa dan nota
+               lunas hilang 6 bulan sejak dibuat. Kunci sinkron baru supaya nota lama terkirim ulang
+               sekali dengan masa simpan mengikuti statusnya. */
+            const _belumLunas = t => t && t.status !== 'LUNAS' && Number(t.kekurangan || 0) > 0;
+            const _dipilih = [], _sudah = new Set();
+            riwayatTransaksi.slice(0, 60).concat(riwayatTransaksi.filter(_belumLunas)).forEach(t => {
+                const id = t && (t.id != null ? String(t.id) : t.no);
+                if (!t || _sudah.has(id)) return;
+                _sudah.add(id); _dipilih.push(t);
+            });
+            _dipilih.forEach((t, i) => {
                 if (!t || !t.no) return;
-                const kode = kodeVerifNota(t), kunci = 'mh_sinkron30_' + t.no + '_' + kode;
+                const kode = kodeVerifNota(t), kunci = 'mh_sinkron33_' + t.no + '_' + kode;
                 if (localStorage.getItem(kunci)) return;
                 setTimeout(() => { try { const pr = kirimNotaOnline(t, true, _aliasTahapBayar(t)); if (pr && pr.then) pr.then(ok => { if (ok) try { localStorage.setItem(kunci, '1'); } catch(e) {} }); } catch(e) {} }, 1500 + i * 200);
             });
