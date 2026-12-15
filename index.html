@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-23: print multi-lembar berhenti sesudah tiap lembar untuk dipotong, tombol Lanjut Lembar Berikutnya. Versi sebelumnya index-22. -->
 <!-- index-22: pembagian lembar nota thermal diseimbangkan maks 5/lembar (6=3+3, 7=4+3, 8=4+4, 9=5+4, 11=4+4+3). Versi sebelumnya index-21. -->
 <!-- index-21: batas maksimal 5 barang per lembar nota thermal (1-5=1, 6-10=2, 11-15=3). Versi sebelumnya index-20. -->
 <!-- index-20: nota thermal barang banyak dibagi lembar otomatis per 5 item, nomor halaman+kop ringkas lanjutan, total/stempel/QR/terima kasih hanya lembar terakhir, tidak potong tengah item. Versi sebelumnya index-19. -->
@@ -15939,7 +15940,7 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
           if (cl.contains('p-item')) {
             if (totalLembar > 1 && batasLembar[itemKe]) {
               var hal = batasLembar[itemKe];
-              out.push({ t: rep('-', w) });
+              out.push({ pageBreak: true });
               out.push({ t: kopRingkas, c: true, b: true });
               out.push({ t: 'Lanjutan - Halaman ' + hal + '/' + totalLembar, c: true, b: true });
               out.push({ t: rep('-', w) });
@@ -15987,9 +15988,22 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
   window.print = function () {
     var pa = $('printArea');
     if (btAktif() && pa && pa.style.display === 'block' && !document.body.classList.contains('cetak-label')) {
-      var data = null; try { data = escpos(notaItems(pa)); } catch (e) {}
-      if (data) {
-        btKirim(data).then(function () { say('✓ Nota dikirim ke printer'); }).catch(function (e) {
+      var itemsNota = null; try { itemsNota = notaItems(pa); } catch (e) {}
+      if (itemsNota) {
+        var segmen = [[]];
+        itemsNota.forEach(function(it){ if (it.pageBreak) segmen.push([]); else segmen[segmen.length-1].push(it); });
+        var kirimSegmen = function(idx) {
+          return btKirim(escpos(segmen[idx])).then(function(){
+            if (idx + 1 >= segmen.length) { say('✓ Nota dikirim ke printer'); return; }
+            say('Lembar ' + (idx+1) + '/' + segmen.length + ' selesai, silakan potong');
+            var ov = document.createElement('div');
+            ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px';
+            ov.innerHTML = '<div style="background:#fff;border-radius:16px;padding:24px;max-width:360px;text-align:center"><h3>Lembar ' + (idx+1) + ' dari ' + segmen.length + ' selesai</h3><p>Silakan potong kertasnya dulu.</p><button style="background:#0f766e;color:#fff;border:0;border-radius:12px;padding:14px 20px;font-size:16px;width:100%">Lanjut Lembar Berikutnya</button></div>';
+            document.body.appendChild(ov);
+            ov.querySelector('button').onclick = function(){ ov.remove(); kirimSegmen(idx+1).catch(function(e){ say('Printer Bluetooth gagal: ' + btErr(e)); }); };
+          });
+        };
+        kirimSegmen(0).catch(function (e) {
           if (e && e.batal) { say('Pemilihan printer dibatalkan'); try { if (window.auditCatat) auditCatat('transaksi', 'Cetak dibatalkan', 'Pemilihan printer Bluetooth dibatalkan' + (window.__mhCetakTerakhir ? ' · ' + noNota(window.__mhCetakTerakhir) : '')); } catch (x) {} return; }
           say('Printer Bluetooth gagal: ' + btErr(e) + ' Memakai cetak biasa.');
           pa.style.display = 'block'; try { origPrint(); } finally { pa.style.display = 'none'; }
