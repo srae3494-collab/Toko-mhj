@@ -7481,6 +7481,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             ctx.fillStyle = '#000000';
             currentY += jeda;
         });
+        if (typeof stempelStatus === 'function') stempelStatus(ctx, width, Math.max(0, currentY - 118), selisih >= 0, dpAktif());
         let imageURI = canvas.toDataURL("image/png");
         let downloadLink = document.createElement('a');
         downloadLink.href = imageURI;
@@ -7900,6 +7901,22 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             return true;
         } catch (e) { return false; }
     }
+    function stempelStatus(ctx, W, y, lunas, dp) {
+        try {
+            const teks = lunas ? 'LUNAS' : (dp ? 'DP · BELUM LUNAS' : 'BELUM LUNAS');
+            const warna = lunas ? '#15803d' : '#dc2626';
+            ctx.save();
+            ctx.translate(W - 108, y); ctx.rotate(-0.21); ctx.globalAlpha = 0.82;
+            ctx.font = "bold 19px NotaMono, 'Liberation Mono', monospace"; ctx.textAlign = 'center';
+            const w = ctx.measureText(teks).width + 34, h = 40;
+            ctx.strokeStyle = warna; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.roundRect(-w/2, -h/2, w, h, 7); ctx.stroke();
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.roundRect(-w/2+4, -h/2+4, w-8, h-8, 5); ctx.stroke();
+            ctx.fillStyle = warna; ctx.fillText(teks, 0, 7);
+            ctx.restore();
+        } catch (e) {}
+    }
     function watermarkNota(ctx, W, H, trx) {
         try {
             const toko = (document.getElementById('namaToko').value || 'TOKO').toUpperCase();
@@ -7939,6 +7956,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         const adaLogo = !!(logo && logo.complete && logo.naturalWidth);
         const pay = listBayar(trx);
         const selisih = (trx.bayar || 0) - (trx.total || 0);
+        let stampY = 0;
         function gambar(ctx) {
             let y;
             ctx.fillStyle = '#000'; ctx.textAlign = 'center';
@@ -7978,7 +7996,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
                 ctx.textAlign = 'right'; ctx.fillText('Rp ' + trx.diskon.toLocaleString('id-ID'), W - 15, y); y += 22;
             }
             ctx.font = 'bold 16px ' + BR;
-            ctx.textAlign = 'left'; ctx.fillText('TOTAL:', 15, y);
+            stampY = y + 34; ctx.textAlign = 'left'; ctx.fillText('TOTAL:', 15, y);
             ctx.textAlign = 'right'; ctx.fillText('Rp ' + (trx.total || 0).toLocaleString('id-ID'), W - 15, y); y += 30;
             ctx.font = 'bold 12px ' + BR;
             ctx.textAlign = 'left'; ctx.fillText('Bayar:', 15, y);
@@ -8029,6 +8047,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, tinggi);
         gambar(ctx);
         watermarkNota(ctx, W, tinggi, trx);
+        stempelStatus(ctx, W, stampY, selisih >= 0, !!trx.dp);
         return c;
     }
     const _cacheNota = new Map();
