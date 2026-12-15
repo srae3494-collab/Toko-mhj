@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-27: teks WA nota selalu sertakan link nota online yang bisa diklik (nota, rekap, tagihan, tagihan banyak, teks form) sehingga gambar tidak wajib; halaman nota online ada tombol Unduh Gambar (PNG) dan Unduh PDF. Versi sebelumnya index-26. -->
 <!-- index-25: nota online ikut berubah saat lunas/dicicil/diedit (kirim ulang paksa + alias kode lama, QR lama membuka status terbaru; antrean offline) + QR link path bersih /n/<no>/<kode> tanpa ?k=, WA sertakan link nota online klik, petunjuk scan kamera HP di bawah QR, format lama ?k= tetap didukung, dan harga nota yang diubah dari master ditawari simpan ke master barang atau nota saja. Versi sebelumnya index-24. -->
 <!-- index-24: rata tengah teks akhir thermal sesudah QR, kontras modal potong kertas, watermark berjarak jelas. Versi sebelumnya index-23. -->
 <!-- index-23: print multi-lembar berhenti sesudah tiap lembar untuk dipotong, tombol Lanjut Lembar Berikutnya. Versi sebelumnya index-22. -->
@@ -7375,7 +7376,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         let sapaanWa = namaPemesan === 'Umum' ? 'Bapak/Ibu' : 'Bapak/Ibu *' + namaPemesan + '*';
         let tgl = document.getElementById('tanggalNota').value.split('-').reverse().join('/');
         let jam = document.getElementById('jamNota').value;
-        let teks = `Assalamu'alaikum, selamat ${new Date().getHours()<11?'pagi':new Date().getHours()<15?'siang':new Date().getHours()<19?'sore':'malam'} ${sapaanWa} 🙏\nTerima kasih sudah berbelanja di *${namaToko}*. Berikut rincian nota Bapak/Ibu, gambar nota juga kami lampirkan:\n\n`;
+        let teks = `Assalamu'alaikum, selamat ${new Date().getHours()<11?'pagi':new Date().getHours()<15?'siang':new Date().getHours()<19?'sore':'malam'} ${sapaanWa} 🙏\nTerima kasih sudah berbelanja di *${namaToko}*. Berikut rincian nota Bapak/Ibu. Nota juga bisa dilihat & diunduh lewat link nota online di bawah ini:\n\n`;
         teks += `*${namaToko}*\n`;
         teks += `${document.getElementById('alamatToko').value}\n`;
         teks += `*Telp. ${document.getElementById('telpToko').value}*\n`;
@@ -7412,6 +7413,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             teks += dpAktif() ? `Status: _DP — BELUM LUNAS (PIUTANG)_\n` : `Status: _BELUM LUNAS (PIUTANG)_\n`;
         }
         teks += `--------------------------------\n\n`;
+        { let _trxWa = (typeof riwayatTransaksi !== 'undefined' ? riwayatTransaksi : []).find(x => x.id === editId); if (_trxWa && typeof barisVerifWa === 'function') teks += barisVerifWa(_trxWa); }
         if (selisih < 0) teks += _waRek();
         teks += `Apabila ada yang kurang jelas atau ada kekeliruan, silakan kabari kami ya Bapak/Ibu. Terima kasih atas kepercayaannya, semoga sehat dan lancar selalu 🙏\n${pengaturanToko.footer}`;
         teks += waBarisWebsite();
@@ -7879,7 +7881,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         let jam = String(trx.tanggal || '').split(' ')[1] || '';
         let nama = _waNama(trx);
         let sapaanWa = nama ? 'Bapak/Ibu *' + nama + '*' : 'Bapak/Ibu';
-        let teks = `Assalamu'alaikum, selamat ${new Date().getHours()<11?'pagi':new Date().getHours()<15?'siang':new Date().getHours()<19?'sore':'malam'} ${sapaanWa} 🙏\nTerima kasih sudah berbelanja di *${_waToko()}*. Berikut rincian nota Bapak/Ibu, gambar nota juga kami lampirkan:\n\n`;
+        let teks = `Assalamu'alaikum, selamat ${new Date().getHours()<11?'pagi':new Date().getHours()<15?'siang':new Date().getHours()<19?'sore':'malam'} ${sapaanWa} 🙏\nTerima kasih sudah berbelanja di *${_waToko()}*. Berikut rincian nota Bapak/Ibu. Nota juga bisa dilihat & diunduh lewat link nota online di bawah ini:\n\n`;
         teks += `*${_waToko()}*\n`;
         if (alamat) teks += `${alamat}\n`;
         if (telp) teks += `Telp. ${telp}\n`;
@@ -7930,7 +7932,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         let sisa = list.reduce((a, t) => a + (t.kekurangan || 0), 0);
         let teks = `*${_waToko()}*\nYth. ${n === 'Bapak/Ibu' ? 'Bapak/Ibu' : '*' + n + '*'}, berikut kami sampaikan rekap nota Anda${denganFoto ? ' (foto nota terlampir)' : ''}:\n${_GARIS_WA}\n`;
         list.forEach((t, i) => {
-            teks += `${i + 1}. *${noNota(t)}* · ${_tglWa(t.tanggal)}\n   ${_rpWa(t.total)} · ${t.status === 'LUNAS' ? '✅ Lunas' : 'sisa *' + _rpWa(t.kekurangan) + '*'}\n`;
+            teks += `${i + 1}. *${noNota(t)}* · ${_tglWa(t.tanggal)}\n   ${_rpWa(t.total)} · ${t.status === 'LUNAS' ? '✅ Lunas' : 'sisa *' + _rpWa(t.kekurangan) + '*'}\n   🔗 ${isiQrVerifNota(t)}\n`;
         });
         teks += `${_GARIS_WA}\nJumlah nota: ${list.length}\nTotal belanja: *${_rpWa(total)}*\nSudah dibayar: ${_rpWa(bayar)}\n`;
         teks += sisa > 0 ? `*Sisa pembayaran: ${_rpWa(sisa)}*\n${_GARIS_WA}\n\n${_waRek()}` : `Status: *LUNAS SEMUA* ✅\n${_GARIS_WA}\n\n`;
@@ -7956,7 +7958,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         let total = list.reduce((a, t) => a + (t.kekurangan || 0), 0);
         let teks = `Yth. ${n === 'Bapak/Ibu' ? 'Bapak/Ibu' : '*' + n + '*'},\nSemoga Anda dalam keadaan sehat dan lancar. Kami dari *${_waToko()}* izin mengingatkan dengan sopan mengenai sisa pembayaran yang belum terselesaikan${denganFoto ? ' (foto nota terlampir)' : ''}:\n\n`;
         list.forEach((t, i) => {
-            teks += `${i + 1}. *${noNota(t)}* · ${_tglWa(t.tanggal)}\n   Total ${_rpWa(t.total)} → sisa *${_rpWa(t.kekurangan)}*\n`;
+            teks += `${i + 1}. *${noNota(t)}* · ${_tglWa(t.tanggal)}\n   Total ${_rpWa(t.total)} → sisa *${_rpWa(t.kekurangan)}*\n   🔗 ${isiQrVerifNota(t)}\n`;
         });
         teks += `\n${_GARIS_WA}\n*TOTAL TAGIHAN: ${_rpWa(total)}*\n${_GARIS_WA}\n\n`;
         teks += `${_waRek()}Apabila Bapak/Ibu berkenan, pembayaran bisa dilakukan melalui transfer di atas, lalu mohon kirim bukti transfernya ke kami. Jika sudah membayar, abaikan saja pesan ini dan mohon konfirmasinya. Terima kasih banyak atas perhatian dan kerja samanya, semoga sehat dan lancar selalu 🙏` + waBarisWebsite();
@@ -8098,7 +8100,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             return hex.slice(0,4) + '-' + hex.slice(4,8) + '-' + hex.slice(8,12);
         } catch (e) { return ''; }
     }
-    function barisVerifWa(trx) { const k = kodeVerifNota(trx); return k ? `🔒 Kode verifikasi nota: *${k}*\n🔗 Lihat nota online: ${isiQrVerifNota(trx)}\n` : ''; }
+    function barisVerifWa(trx) { const k = kodeVerifNota(trx); return k ? `🔒 Kode verifikasi nota: *${k}*\n🔗 *Lihat & unduh nota online (klik link ini, gambar tidak wajib):*\n${isiQrVerifNota(trx)}\n` : ''; }
     function gambarQrVerif(ctx, trx, cx, y, ukuran) {
         try {
             if (!window.QRLib) return false;
