@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-14: hasil print nota seperti gambar WA contoh stempel: kop toko, garis titik emas, header ITEM/SUBTOTAL, TOTAL/Bayar/Kurang selalu tampil, stempel miring area total, rekening lengkap belum lunas, QR/kode verifikasi, penutup sopan (browser/PDF + thermal Bluetooth). Versi sebelumnya: index-13.html -->
 <!-- index-13: nama pemesan boleh kosong di nota/piutang (tidak wajib), kosong tampil Umum, teks WA sopan menyesuaikan tanpa nama. Versi sebelumnya: index-12.html -->
 <!-- index-12: nota print seperti gambar WA: stempel LUNAS/BELUM LUNAS miring di area total (tidak menindih barang), watermark, kode verifikasi + QR (browser & Bluetooth ESC/POS), rekening lengkap bila belum lunas, penutup sopan. Versi sebelumnya: index-11.html -->
 <!-- index-11: teks nota WA sopan menyertakan nomor rekening pembayaran lengkap dari Pengaturan Struk (bank, atas nama, nomor rekening) di nota belum lunas, rekap, tagihan, dan pengingat piutang. Versi sebelumnya: index-10.html -->
@@ -554,8 +555,8 @@ body:has(#tabNota.active) #btnResetBubble { display: flex; }
             }
             #printArea .p-row > span:last-child { text-align: right; white-space: nowrap; }
             #printArea .p-item { break-inside: avoid; page-break-inside: avoid; margin-bottom: 5px; }
-            #printArea .p-line { border-bottom: 1px dashed #000; margin: 5px 0; }
-            #printArea .p-line-bold { border-bottom: 2px solid #000; margin: 5px 0; }
+            #printArea .p-line { border-bottom: 2px dotted #c9a227; margin: 5px 0; }
+            #printArea .p-line-bold { border-bottom: 2px dotted #c9a227; margin: 5px 0; }
             /* Catatan nota & pesan penutup: lebih besar, tebal, hitam pekat agar jelas di thermal */
             #printArea .p-catatan {
                 font-size: 14px !important;
@@ -5467,14 +5468,14 @@ input,select,textarea{min-height:48px;padding:10px 12px;box-sizing:border-box;wi
             <div style="font-size:13px; font-weight:bold; margin-top:1px;" id="pHpPemesan"></div>
             <div style="font-size:12px; font-weight:bold; margin-top:1px; word-break:break-word;" id="pAlamatPemesan"></div>
             <div class="p-line-bold"></div>
-            <div id="pDaftarItem" style="font-size:14px; font-weight:bold;"></div>
+            <div class="p-row" style="font-size:13px; font-weight:bold; letter-spacing:.05em;"><span>ITEM</span><span>SUBTOTAL</span></div><div class="p-line"></div><div id="pDaftarItem" style="font-size:14px; font-weight:bold;"></div>
             <div class="p-line-bold"></div>
             <div class="p-row" style="font-size:13px; margin-bottom:2px; display:none;" id="pBarisSubtotal"><span>Subtotal</span><span id="pSubtotal"></span></div>
             <div class="p-row" style="font-size:13px; margin-bottom:2px;" id="pBarisDiskon"><span>Diskon</span><span id="pDiskon"></span></div>
             <div class="p-line"></div>
-            <div class="p-row" style="font-size:17px; margin:3px 0;"><span>TOTAL</span><span id="pTotal"></span></div>
+            <div class="p-row" style="font-size:17px; margin:3px 0;"><span>TOTAL:</span><span id="pTotal"></span></div>
             <div class="p-line"></div>
-            <div class="p-row" style="font-size:13px; margin-bottom:2px;"><span>Bayar</span><span id="pBayar"></span></div>
+            <div class="p-row" style="font-size:13px; margin-bottom:2px;"><span>Bayar:</span><span id="pBayar"></span></div>
             <div class="p-row" style="font-size:14px; margin-bottom:4px;" id="pBarisKembali"><span id="pLabelKembaliKurang">Kembali</span><span id="pKembali"></span></div>
             <div id="pWatermark" aria-hidden="true"></div>
             <div style="text-align:center; margin:6px 0;" id="pStatusNota"></div>
@@ -7231,18 +7232,18 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         document.getElementById('pBayar').innerText = "Rp " + src.bayar.toLocaleString('id-ID');
         let statusEl = document.getElementById('pStatusNota');
         if (selisih >= 0) {
-            document.getElementById('pLabelKembaliKurang').innerText = "Kembali";
+            document.getElementById('pLabelKembaliKurang').innerText = "Kembali:";
             document.getElementById('pKembali').innerText = "Rp " + selisih.toLocaleString('id-ID');
             statusEl.className = 'nota-lunas'; statusEl.innerHTML = "<span class='p-stempel p-stempel-lunas'>LUNAS</span>";
         } else {
-            document.getElementById('pLabelKembaliKurang').innerText = "KURANG";
+            document.getElementById('pLabelKembaliKurang').innerText = "Kurang:";
             document.getElementById('pKembali').innerText = "Rp " + Math.abs(selisih).toLocaleString('id-ID');
             statusEl.className = 'nota-belum'; statusEl.innerHTML = "<span class='p-stempel p-stempel-belum'>BELUM LUNAS</span>";
         }
         document.getElementById('pInfoBank').innerText = pengaturanToko.infoBank;
         document.getElementById('pInfoRek').innerText = pengaturanToko.infoRek;
         /* Baris Subtotal dihapus dari nota. Baris Kembali tercetak bila pelanggan bayar lebih (selisih > 0) atau kurang (label KURANG); uang pas (selisih = 0) tidak dicetak */
-        ['pBarisKembali'].forEach(function (id) { document.getElementById(id).style.display = (selisih === 0) ? 'none' : ''; });
+        ['pBarisKembali'].forEach(function (id) { document.getElementById(id).style.display = ''; }); /* index-14: Bayar/Kurang selalu tampil seperti gambar WA */
         /* Nota LUNAS: info rekening tidak ikut tercetak (browser print maupun printer Bluetooth) */
         ['pInfoBank', 'pInfoRek'].forEach(function (id) { document.getElementById(id).style.display = (selisih >= 0) ? 'none' : ''; });
         document.getElementById('pFooterTeks').innerText = pengaturanToko.footer;
