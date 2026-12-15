@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-5: backup harga & satuan disatukan ke Cadangan Data utama (satu tombol Unduh Cadangan berisi semua data termasuk harga & satuan, satu tombol Pulihkan; file backup harga-satuan lama tetap bisa dipulihkan). Versi sebelumnya: index-4.html -->
 <!-- index-4: harga nota ikut berubah saat barang diganti (tidak nyangkut harga barang pertama) + backup/pulihkan harga & satuan barang sekaligus. Versi sebelumnya: index-3.html -->
 <!-- index-3: chat & pesanan online staf memakai sesi login (tidak wajib Kunci admin), sehingga chat pelanggan masuk ke admin. Versi sebelumnya: index-2.html -->
 <!-- index-2: server database & chat pindah ke Netlify (/api/sync, /api/toko). Versi sebelumnya: index-1.html -->
@@ -5622,12 +5623,7 @@ try{var _t=JSON.parse(localStorage.getItem('tb_tema')||'{}'),_d=document.documen
             <button type="button" class="btn" style="flex:1; min-width:140px; width:auto;" onclick="document.getElementById('fileCadangan').click()">⬆ Pulihkan</button>
             <input type="file" id="fileCadangan" accept=".json,application/json" hidden onchange="pulihCadangan(this)">
         </div>
-        <p class="hint" style="margin-top:12px;">Backup khusus harga &amp; satuan semua barang (termasuk harga lusin/box/varian dan satuan manual) dalam satu file. Pulihkan menggabungkan: barang yang sama diperbarui harga &amp; satuannya, barang baru ditambahkan, data lain tidak diubah.</p>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn" style="flex:1; min-width:140px; width:auto;" onclick="unduhHargaSatuan()">⬇ Backup Harga &amp; Satuan</button>
-            <button type="button" class="btn" style="flex:1; min-width:140px; width:auto;" onclick="document.getElementById('fileHargaSatuan').click()">⬆ Pulihkan Harga &amp; Satuan</button>
-            <input type="file" id="fileHargaSatuan" accept=".json,application/json" hidden onchange="pulihHargaSatuan(this)">
-        </div>
+        <p class="hint" style="margin-top:12px;">Satu file cadangan berisi semua data, termasuk harga &amp; satuan semua barang (harga lusin/box/varian dan satuan manual). Pulihkan juga menerima file backup harga &amp; satuan lama.</p>
         <div class="form-group" style="margin-top:10px;"><button type="button" class="tema-toggle" id="btnCadAuto" aria-pressed="true" onclick="setCadanganOtomatis(!cadanganOtomatisAktif())"><span class="tema-dot"></span><span id="txtCadAuto">Cadangan otomatis tiap hari jam 16.00 WITA: Aktif</span></button></div>
         <div class="form-group" style="margin-top:6px;"><label for="jamCadAuto">Jam cadangan otomatis (WITA):</label><input type="time" id="jamCadAuto" value="16:00" onchange="setJamCadangan(this.value)"></div>
         <p class="hint" id="infoCadAuto">File cadangan diunduh otomatis ke folder Unduhan.</p>
@@ -8614,8 +8610,22 @@ body { width: 100%; padding: 4mm 2mm; box-sizing: border-box; font: bold 14px/1.
 
     /* 2) Cadangan data (semua kunci tb_ di localStorage) */
     function info() { var e = $('infoCadangan'), l = localStorage.getItem('tb_cadangan'); if (e) e.textContent = 'Data tersimpan di browser ini. ' + (l ? 'Cadangan terakhir: ' + l + '.' : 'Belum pernah dicadangkan.'); }
+    function kumpulHargaSatuan() {
+        var barang = (window.masterBarang || masterBarang || []).map(function (m) {
+            var b = { nama: m.nama, harga: Number(m.harga) || 0, satuan: m.satuan || '' };
+            if (m.modal != null) b.modal = m.modal;
+            if (Number(m.hargaLusin) > 0) b.hargaLusin = Number(m.hargaLusin);
+            if (Number(m.hargaDus) > 0) b.hargaDus = Number(m.hargaDus);
+            if (Number(m.isiBox) > 0) { b.isiBox = Number(m.isiBox); b.isiBoxSatuan = m.isiBoxSatuan || ''; }
+            if (Array.isArray(m.varian) && m.varian.length) b.varian = m.varian;
+            return b;
+        });
+        var satuanKustom = [];
+        try { satuanKustom = JSON.parse(localStorage.getItem('tb_satuan_kustom') || '[]'); } catch (e) {}
+        return { barang: barang, satuanKustom: satuanKustom };
+    }
     function kumpulCadangan() {
-        var d = { versi: 1, waktu: new Date().toISOString(), data: {} };
+        var d = { versi: 2, waktu: new Date().toISOString(), data: {}, hargaSatuan: kumpulHargaSatuan() };
         for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf('tb_') === 0) d.data[k] = localStorage.getItem(k); }
         return d;
     }
@@ -8630,54 +8640,26 @@ body { width: 100%; padding: 4mm 2mm; box-sizing: border-box; font: bold 14px/1.
         simpanBerkasCadangan(kumpulCadangan(), 'cadangan-nota-' + tglLokal() + '.json');
         localStorage.setItem('tb_cadangan', tglLokal()); info(); toast('Cadangan berhasil diunduh');
     };
-    /* 2c) Backup harga & satuan saja (semua barang sekaligus, satu file) */
-    window.unduhHargaSatuan = function () {
-        var barang = (window.masterBarang || masterBarang || []).map(function (m) {
-            var b = { nama: m.nama, harga: Number(m.harga) || 0, satuan: m.satuan || '' };
-            if (m.modal != null) b.modal = m.modal;
-            if (Number(m.hargaLusin) > 0) b.hargaLusin = Number(m.hargaLusin);
-            if (Number(m.hargaDus) > 0) b.hargaDus = Number(m.hargaDus);
-            if (Number(m.isiBox) > 0) { b.isiBox = Number(m.isiBox); b.isiBoxSatuan = m.isiBoxSatuan || ''; }
-            if (Array.isArray(m.varian) && m.varian.length) b.varian = m.varian;
-            return b;
+    /* 2c) Harga & satuan ikut Cadangan Data utama; file lama jenis harga-satuan tetap bisa dipulihkan lewat tombol Pulihkan */
+    function gabungHargaSatuan(d) {
+        var diubah = 0, ditambah = 0;
+        (d.barang || []).forEach(function (b) {
+            if (!b || !b.nama) return;
+            var m = cariMaster(b.nama);
+            if (!m) { m = { nama: b.nama, harga: 0, kategori: 'Umum', stok: null, min: 5, kode: buatKode(b.nama), modal: null }; masterBarang.push(m); ditambah++; } else diubah++;
+            if (Number(b.harga) > 0) m.harga = Number(b.harga);
+            if (b.satuan) m.satuan = b.satuan;
+            if (b.modal != null) m.modal = b.modal;
+            ['hargaLusin','hargaDus','isiBox','isiBoxSatuan','varian'].forEach(function (k) { if (b[k] !== undefined) m[k] = b[k]; });
+            if (m.satuan && typeof simpanSatuanKustom === 'function') simpanSatuanKustom(m.satuan);
         });
-        var satuanKustom = [];
-        try { satuanKustom = JSON.parse(localStorage.getItem('tb_satuan_kustom') || '[]'); } catch (e) {}
-        simpanBerkasCadangan({ jenis: 'harga-satuan', versi: 1, waktu: new Date().toISOString(), barang: barang, satuanKustom: satuanKustom }, 'backup-harga-satuan-' + tglLokal() + '.json');
-        toast('Backup harga & satuan ' + barang.length + ' barang berhasil diunduh');
-        try { if (window.auditCatat) window.auditCatat('data', 'Backup harga & satuan', barang.length + ' barang'); } catch (e) {}
-    };
-    window.pulihHargaSatuan = function (inp) {
-        var f = inp.files[0]; if (!f) return;
-        var r = new FileReader();
-        r.onload = function () {
-            try {
-                var d = JSON.parse(r.result);
-                if (!d || d.jenis !== 'harga-satuan' || !Array.isArray(d.barang)) throw 0;
-                if (!confirm('Pulihkan harga & satuan ' + d.barang.length + ' barang?\nBarang yang sama diperbarui, barang baru ditambahkan. Data lain tidak diubah.')) return;
-                var diubah = 0, ditambah = 0;
-                d.barang.forEach(function (b) {
-                    if (!b || !b.nama) return;
-                    var m = cariMaster(b.nama);
-                    if (!m) { m = { nama: b.nama, harga: 0, kategori: 'Umum', stok: null, min: 5, kode: buatKode(b.nama), modal: null }; masterBarang.push(m); ditambah++; } else diubah++;
-                    if (Number(b.harga) > 0) m.harga = Number(b.harga);
-                    if (b.satuan) m.satuan = b.satuan;
-                    if (b.modal != null) m.modal = b.modal;
-                    ['hargaLusin','hargaDus','isiBox','isiBoxSatuan','varian'].forEach(function (k) { if (b[k] !== undefined) m[k] = b[k]; });
-                    if (m.satuan && typeof simpanSatuanKustom === 'function') simpanSatuanKustom(m.satuan);
-                });
-                (d.satuanKustom || []).forEach(function (sat) { if (typeof simpanSatuanKustom === 'function') simpanSatuanKustom(sat); });
-                save('tb_master_barang', masterBarang);
-                if (typeof renderTabelMaster === 'function') renderTabelMaster();
-                if (typeof renderQuickList === 'function') renderQuickList();
-                if (typeof perbaruiOpsiSatuanNota === 'function') perbaruiOpsiSatuanNota(true);
-                toast('Harga & satuan dipulihkan: ' + diubah + ' diperbarui, ' + ditambah + ' ditambah');
-                try { if (window.auditCatat) window.auditCatat('data', 'Pulihkan harga & satuan', diubah + ' diperbarui, ' + ditambah + ' ditambah'); } catch (e) {}
-            } catch (e) { toast('File backup harga & satuan tidak valid'); }
-        };
-        r.readAsText(f); inp.value = '';
-    };
-
+        (d.satuanKustom || []).forEach(function (sat) { if (typeof simpanSatuanKustom === 'function') simpanSatuanKustom(sat); });
+        save('tb_master_barang', masterBarang);
+        if (typeof renderTabelMaster === 'function') renderTabelMaster();
+        if (typeof renderQuickList === 'function') renderQuickList();
+        if (typeof perbaruiOpsiSatuanNota === 'function') perbaruiOpsiSatuanNota(true);
+        return { diubah: diubah, ditambah: ditambah };
+    }
     /* 2b) Cadangan otomatis tiap hari pada jam yang diatur (bawaan 16.00 WITA).
        Berjalan selama aplikasi terbuka (browser tidak bisa menjalankan tugas saat tertutup).
        Jika aplikasi baru dibuka setelah jam 16.00 WITA dan hari ini belum dicadangkan, langsung dicadangkan. */
@@ -8746,10 +8728,19 @@ body { width: 100%; padding: 4mm 2mm; box-sizing: border-box; font: bold 14px/1.
         var r = new FileReader();
         r.onload = function () {
             try {
-                var d = JSON.parse(r.result), ks = Object.keys(d.data || {}).filter(function (k) { return k.indexOf('tb_') === 0; });
-                if (!ks.length) throw 0;
-                if (!confirm('Pulihkan ' + ks.length + ' data dari cadangan?\nData yang ada sekarang akan DITIMPA.')) return;
+                var d = JSON.parse(r.result);
+                if (d && d.jenis === 'harga-satuan' && Array.isArray(d.barang)) {
+                    if (!confirm('Pulihkan harga & satuan ' + d.barang.length + ' barang?\nBarang yang sama diperbarui, barang baru ditambahkan. Data lain tidak diubah.')) return;
+                    var hs = gabungHargaSatuan(d);
+                    toast('Harga & satuan dipulihkan: ' + hs.diubah + ' diperbarui, ' + hs.ditambah + ' ditambah');
+                    try { if (window.auditCatat) window.auditCatat('data', 'Pulihkan harga & satuan', hs.diubah + ' diperbarui, ' + hs.ditambah + ' ditambah'); } catch (e) {}
+                    return;
+                }
+                var ks = Object.keys(d.data || {}).filter(function (k) { return k.indexOf('tb_') === 0; });
+                if (!ks.length && !(d.hargaSatuan && Array.isArray(d.hargaSatuan.barang))) throw 0;
+                if (!confirm('Pulihkan cadangan ini (semua data termasuk harga & satuan)?\nData yang ada sekarang akan DITIMPA.')) return;
                 ks.forEach(function (k) { localStorage.setItem(k, d.data[k]); });
+                if (ks.indexOf('tb_master_barang') < 0 && d.hargaSatuan && Array.isArray(d.hargaSatuan.barang)) gabungHargaSatuan(d.hargaSatuan);
                 toast('Data berhasil dipulihkan'); setTimeout(function () { location.reload(); }, 900);
             } catch (e) { toast('File cadangan tidak valid'); }
         };
