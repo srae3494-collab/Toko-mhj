@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-28: sinkron ulang nota terbaru saat aplikasi dibuka (nota lama yang sudah lunas ikut berubah di nota online, alias kode tahap bayar lama) + katalog dipaksa terkirim saat aplikasi dibuka dengan retry bila gagal. Versi sebelumnya index-27. -->
 <!-- index-27: teks WA nota selalu sertakan link nota online yang bisa diklik (nota, rekap, tagihan, tagihan banyak, teks form) sehingga gambar tidak wajib; halaman nota online ada tombol Unduh Gambar (PNG) dan Unduh PDF. Versi sebelumnya index-26. -->
 <!-- index-25: nota online ikut berubah saat lunas/dicicil/diedit (kirim ulang paksa + alias kode lama, QR lama membuka status terbaru; antrean offline) + QR link path bersih /n/<no>/<kode> tanpa ?k=, WA sertakan link nota online klik, petunjuk scan kamera HP di bawah QR, format lama ?k= tetap didukung, dan harga nota yang diubah dari master ditawari simpan ke master barang atau nota saja. Versi sebelumnya index-24. -->
 <!-- index-24: rata tengah teks akhir thermal sesudah QR, kontras modal potong kertas, watermark berjarak jelas. Versi sebelumnya index-23. -->
@@ -8065,9 +8066,11 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             isiBoxSatuan: Number(m.hargaDus) > 0 && Number(m.isiBox) > 0 ? String(m.isiBoxSatuan || '') : '',
             varian: (Array.isArray(m.varian) ? m.varian : []).map(v => ({nama: String(v.nama || ''), harga: Number(v.harga) || 0})).filter(v => v.nama && v.harga > 0)
         })).filter(b => b.nama && b.harga > 0);
-        return {toko:{nama:document.getElementById('namaToko').value, alamat:document.getElementById('alamatToko').value, telp:document.getElementById('telpToko').value}, barang};
+        let hasil = {toko:{nama:document.getElementById('namaToko').value, alamat:document.getElementById('alamatToko').value, telp:document.getElementById('telpToko').value}, barang};
+        if (JSON.stringify(hasil).length > 800000) hasil.barang = barang.map(b => ({nama:b.nama, harga:b.harga, satuan:b.satuan, kategori:b.kategori}));
+        return hasil;
     }
-    let _katalogOnlineSibuk = false;
+    let _katalogOnlineSibuk = false, _katalogGagal = false;
     function kirimKatalogOnline(paksa) {
         try {
             if (_katalogOnlineSibuk || !navigator.onLine) return;
@@ -8078,16 +8081,42 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             _katalogOnlineSibuk = true;
             fetch(NOTA_ONLINE_URL + '/katalog', {method:'POST', headers:{'Content-Type':'application/json'}, body: sig})
               .then(r => { if (!r.ok) throw new Error('http ' + r.status); try { localStorage.setItem('mh_katalog_nota_sig', sig); } catch(e) {} })
-              .catch(() => {})
+              .then(() => { _katalogGagal = false; }).catch(() => { _katalogGagal = true; try { localStorage.removeItem('mh_katalog_nota_sig'); } catch(e) {} })
               .then(() => { _katalogOnlineSibuk = false; });
         } catch(e) { _katalogOnlineSibuk = false; }
     }
-    try { setTimeout(() => kirimKatalogOnline(false), 6000); setInterval(() => kirimKatalogOnline(false), 60000); window.addEventListener('online', () => kirimKatalogOnline(false)); } catch(e) {}
+    try { setTimeout(() => kirimKatalogOnline(true), 2000); setTimeout(() => kirimKatalogOnline(true), 9000); setInterval(() => kirimKatalogOnline(_katalogGagal), 60000); window.addEventListener('online', () => kirimKatalogOnline(true)); } catch(e) {}
     function isiQrVerifNota(trx) {
         const t = _trxVerifKanonik(trx);
         kirimNotaOnline(t);
         return NOTA_ONLINE_URL + '/n/' + encodeURIComponent(noNota(t)) + '/' + kodeVerifNota(t);
     }
+    /* index-28: nota lama (lunas sebelum sinkron alias ada) disinkron ulang saat aplikasi dibuka.
+       Alias = kode tahap pembayaran lama (bayar 0, tiap cicilan) agar QR/link lama membuka status terbaru. */
+    function _aliasTahapBayar(t) {
+        try {
+            let sums = [0], jml = 0;
+            (typeof listBayar === 'function' ? listBayar(t) : []).forEach(x => { jml += Number(x.jumlah) || 0; sums.push(jml); });
+            return [...new Set(sums)].map(sum => {
+                let c = {...t}; delete c.id;
+                c.bayar = sum; c.kekurangan = Math.max(0, (t.total || 0) - sum);
+                c.status = c.kekurangan <= 0 ? 'LUNAS' : 'BELUM LUNAS';
+                return kodeVerifNota(c);
+            }).filter(Boolean);
+        } catch(e) { return []; }
+    }
+    function sinkronNotaOnlineTerbaru() {
+        try {
+            if (!navigator.onLine || typeof riwayatTransaksi === 'undefined' || !Array.isArray(riwayatTransaksi)) return;
+            riwayatTransaksi.slice(0, 60).forEach((t, i) => {
+                if (!t || !t.no) return;
+                const kode = kodeVerifNota(t), kunci = 'mh_sinkron28_' + t.no + '_' + kode;
+                if (localStorage.getItem(kunci)) return;
+                setTimeout(() => { try { kirimNotaOnline(t, true, _aliasTahapBayar(t)); localStorage.setItem(kunci, '1'); } catch(e) {} }, 3000 + i * 200);
+            });
+        } catch(e) {}
+    }
+    try { setTimeout(sinkronNotaOnlineTerbaru, 1000); window.addEventListener('online', sinkronNotaOnlineTerbaru); } catch(e) {}
     function kodeVerifNota(trx) {
         try {
             trx = _trxVerifKanonik(trx);
