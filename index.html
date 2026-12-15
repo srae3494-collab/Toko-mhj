@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-34: aplikasi lebih ringan (animasi denyut dekoratif dimatikan, render Riwayat/daftar barang sekali jalan, render tab lain ditunda sampai santai/dibuka, katalog online tidak dikirim ulang tiap fokus, sinkron nota di-throttle), tombol Tandai Lunas diperbagus (baris penuh, ikon centang, sisa kekurangan), modal potong kertas diperbagus (langkah jelas, garis potong, tombol Cetak Halaman Berikutnya + batal). Versi sebelumnya index-33. -->
 <!-- index-33: masa simpan nota online mengikuti status (belum lunas tanpa kedaluwarsa walau lewat 6 bulan, lunas hilang 6 bulan sejak nota dibuat, lunas sesudah lewat 6 bulan hilang 7 hari sejak lunas); sinkron 60 nota terbaru + semua nota belum lunas. Versi sebelumnya index-32. -->
 <!-- index-31: logo toko dikirim ke worker mhj-nota (tersimpan sekali di KV logo:toko) dan tampil di web nota online, katalog, unduhan PNG/PDF; tombol Chat WA Toko + Telepon di nota/katalog online. Versi sebelumnya index-30. -->
 <!-- index-29: baris kode verifikasi dihapus dari teks WA nota, link nota online tetap. Versi sebelumnya index-28. -->
@@ -5291,6 +5292,59 @@ input,select,textarea{min-height:48px;padding:10px 12px;box-sizing:border-box;wi
 .aksi>button,.pt-aksi-grup>button{flex:1 1 130px}
 @media(max-width:560px){button,.btn{width:auto}.aksi>button,.pt-aksi-grup>button{flex:1 1 45%}.f9-row>button{flex:1 1 100%}}
 </style>
+
+<style id="mhRingan34">
+/* index-34: ringan + tombol Lunas rapi. Hanya tampilan; data/logika tidak diubah. */
+html body .btn-success::before,
+html body .card > p:has(#displayTotal)::before,
+html body #btnResetBubble,
+html body #btnResetBubble::before,
+html body #statusBadgeContainer .badge-lunas,
+html body #statusBadgeContainer .badge-piutang,
+html body #chatFab.has-new,
+html body .l-kisi, html body .l-cahaya, html body .l-sapu, html body .l-debu,
+html body .bk-m .dia, html body .bk-circ .run, html body .bk-circ .tw,
+html body .pf-ring .pf-spin, html body .pf-ring .pf-nd { animation: none !important; }
+html body .card > p:has(#displayTotal)::before { background: linear-gradient(120deg, transparent, var(--accent), transparent); opacity:.55; }
+html body .nav-tabs, html body #navTamu { filter: none !important; box-shadow: 0 6px 22px rgba(0,0,0,.45), 0 0 0 1px rgba(var(--accent-rgb),.35); }
+@media (max-width: 1099px) {
+  html body #tabelRiwayat tbody tr:not(.rw-tgl):not(.empty-row) { content-visibility: auto; contain-intrinsic-size: auto 230px; }
+}
+html body .pt-grup { content-visibility: auto; contain-intrinsic-size: auto 120px; }
+html body .quick-list-container .btn-quick { content-visibility: auto; contain-intrinsic-size: auto 64px; }
+html body .aksi > .btn-lunas-rw {
+  order: -1; flex: 1 1 100% !important; width: 100%; min-height: 50px !important;
+  display: inline-flex !important; align-items: center; justify-content: center; gap: 10px;
+  padding: 10px 16px !important; margin: 0 0 2px !important; border-radius: 14px !important;
+  background: linear-gradient(135deg, #34d399, #059669 55%, #047857) !important;
+  color: #fff !important; -webkit-text-fill-color: #fff !important;
+  border: 1px solid rgba(167,243,208,.85) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 6px 16px rgba(5,150,105,.35) !important;
+  font: inherit; font-size: 15.5px !important; font-weight: 800 !important; letter-spacing: .02em;
+  cursor: pointer; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,.25);
+  transition: transform .12s ease, filter .15s ease;
+}
+html body .aksi > .btn-lunas-rw:active { transform: scale(.98); filter: brightness(1.08); }
+html body .btn-lunas-rw .bl-ic {
+  flex: none; width: 26px; height: 26px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,.22); border: 1.5px solid rgba(255,255,255,.75);
+  font-size: 15px; font-weight: 900; line-height: 1;
+}
+html body .btn-lunas-rw .bl-sisa { font-weight: 700; opacity: .92; font-variant-numeric: tabular-nums; }
+@media (min-width: 1100px) {
+  html body .aksi { flex-wrap: wrap; }
+  html body .aksi > .btn-lunas-rw { flex-basis: 100% !important; }
+}
+html body .nf-lunas {
+  background: linear-gradient(135deg, #34d399, #059669 55%, #047857) !important;
+  color: #fff !important; -webkit-text-fill-color: #fff !important;
+  border: 1px solid rgba(167,243,208,.85) !important; border-radius: 14px !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 6px 16px rgba(5,150,105,.35) !important;
+  font-weight: 800 !important; font-size: 15px !important;
+}
+@media print { html body .btn-lunas-rw { display: none !important; } }
+</style>
 </head>
 <body data-role="admin" data-deny="">
 
@@ -6456,10 +6510,9 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         document.getElementById('settingFooter').value = pengaturanToko.footer;
         document.getElementById('settingWebsite').value = pengaturanToko.website || '';
         renderQuickList();
-        renderTabelMaster();
-        renderRiwayat();
-        renderPiutang();
-        updateLaporan();
+        /* index-34: tab lain digambar saat santai (atau langsung saat tabnya dibuka lewat switchTab) */
+        var _renderSantai = function () { try { renderTabelMaster(); } catch(e){} try { renderRiwayat(); } catch(e){} try { renderPiutang(); } catch(e){} try { updateLaporan(); } catch(e){} };
+        if (window.requestIdleCallback) requestIdleCallback(_renderSantai, { timeout: 2500 }); else setTimeout(_renderSantai, 600);
     };
     /* Nota LUNAS yang bulan pembuatannya sebelum bulan ini otomatis masuk Arsip Nota */
     function diArsipNota(t) {
@@ -6502,7 +6555,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
     }
     function renderQuickList() {
         let quickListDiv = document.getElementById('quickList');
-        quickListDiv.innerHTML = '';
+        let _fragQuick = document.createDocumentFragment(); /* index-34: pasang sekali di akhir */
         let keyword = document.getElementById('searchQuickBarang').value.toLowerCase();
         const kategori = {};
         masterBarang.slice().sort(urutNama).forEach(item => {
@@ -6515,7 +6568,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             let title = document.createElement('div');
             title.className = 'quick-category';
             title.innerHTML = esc(namaKategori) + '<span class="qc">' + kategori[namaKategori].length + ' barang</span>';
-            quickListDiv.appendChild(title);
+            _fragQuick.appendChild(title);
             kategori[namaKategori].forEach(item => {
                 let btn = document.createElement('button');
                 btn.type = 'button';
@@ -6527,9 +6580,10 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
                 if (item.stok !== undefined && item.stok !== null && item.stok <= (item.min ?? 5)) btn.style.borderColor = '#ef4444';
                 if (item.stok !== undefined && item.stok !== null && item.stok <= 0) { btn.disabled = true; btn.setAttribute('aria-disabled', 'true'); btn.title = 'Stok habis'; }
                 else btn.onclick = () => pilihBarangCepat(item.nama, item.harga, item.modal);
-                quickListDiv.appendChild(btn);
+                _fragQuick.appendChild(btn);
             });
         });
+        quickListDiv.innerHTML = ''; quickListDiv.appendChild(_fragQuick);
     }
     function _deb(f) { var t; return function () { clearTimeout(t); t = setTimeout(f, 120); }; }
     var dbQuick = _deb(renderQuickList), dbRiwayat = _deb(renderRiwayat), dbMaster = _deb(renderTabelMaster);
@@ -7717,19 +7771,19 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         let judulTgl = d => { if (d === hari) return 'Hari ini'; if (d === kemarin) return 'Kemarin'; let p = d.split('-'); return p.length === 3 ? (+p[2]) + ' ' + bln[(+p[1]) - 1] + ' ' + p[0] : (d || 'Tanpa tanggal'); };
         let per = {};
         list.forEach(t => { let d = String(t.tanggal || '').slice(0, 10); per[d] = per[d] || { n: 0, rp: 0 }; per[d].n++; per[d].rp += t.total || 0; });
-        let last = null;
+        let last = null, _htmlRw = []; /* index-34: kumpulkan dulu, pasang sekali */
         list.forEach(trx => {
             let d = String(trx.tanggal || '').slice(0, 10);
             if (d !== last) {
                 last = d;
-                tbody.insertAdjacentHTML('beforeend', `<tr class="rw-tgl"><td colspan="5"><b>${esc(judulTgl(d))}</b><span>${per[d].n} nota · ${rp(per[d].rp)}</span></td></tr>`);
+                _htmlRw.push(`<tr class="rw-tgl"><td colspan="5"><b>${esc(judulTgl(d))}</b><span>${per[d].n} nota · ${rp(per[d].rp)}</span></td></tr>`);
             }
             let lunas = trx.status === 'LUNAS';
             let isDp = !lunas && !!trx.dp;
             let badgeClass = lunas ? 'badge-lunas' : (isDp ? 'badge-dp' : 'badge-piutang');
             let displayStatus = lunas ? '✓ LUNAS' : (isDp ? 'DP · <span class="status-belum-lunas-text">BELUM LUNAS</span>' : '<span class="status-belum-lunas-text">BELUM LUNAS</span>');
             let jam = String(trx.tanggal || '').slice(11);
-            tbody.insertAdjacentHTML('beforeend', `
+            _htmlRw.push(`
                 <tr class="${lunas ? 'rw-lunas' : (isDp ? 'rw-dp' : 'rw-belum')}">
                     <td data-label="Waktu" class="c-waktu"><b class="rw-no">${esc(noNota(trx))}</b><small>${esc(jam || trx.tanggal)}</small></td>
                     <td data-label="Pemesan" class="c-nama"><b>${esc(trx.pemesan)}</b>${trx.catatan ? `<div class="rw-cat">📝 ${esc(trx.catatan)}</div>` : ''}</td>
@@ -7739,12 +7793,13 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
                         <button class="btn-cek" onclick="cekUlangNota(${trx.id})">🔍 Cek</button>
                         <button class="btn-cetak-rw" title="Cetak ulang nota ini" onclick="cetakUlangNota(${trx.id})">🖨 Cetak</button>
                         <button class="btn-wa" title="Kirim nota + foto nota ke WhatsApp" onclick="kirimWaRiwayat(${trx.id})">WA</button>
-                        ${!lunas ? `<button class="btn-lunas-rw" title="Konfirmasi lunas cepat" onclick="tandaiLunasRiwayat(${trx.id})">✓ Lunas</button>` : ''}
+                        ${!lunas ? `<button type="button" class="btn-lunas-rw" title="Konfirmasi lunas cepat" onclick="tandaiLunasRiwayat(${trx.id})"><span class="bl-ic" aria-hidden="true">✓</span><span>Tandai Lunas</span>${trx.kekurangan ? `<span class="bl-sisa">· sisa ${rp(trx.kekurangan)}</span>` : ''}</button>` : ''}
                         <button class="btn-edit" title="Edit / Retur barang" onclick="editTransaksi(${trx.id})">✏️ Edit</button>
                         <button class="btn-danger" onclick="hapusRiwayatItem(${trx.id})">Hapus</button>
                     </div></td>
                 </tr>`);
         });
+        tbody.innerHTML = _htmlRw.join('');
     }
     function editTransaksi(id) {
         let trx = riwayatTransaksi.find(t => t.id === id);
@@ -8180,11 +8235,14 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
               .then(() => { _katalogOnlineSibuk = false; });
         } catch(e) { _katalogOnlineSibuk = false; }
     }
-    try { /* index-30: katalog WAJIB terkirim saat aplikasi dibuka, tanpa langkah tambahan */
-        const _katalogBuka = () => kirimKatalogOnline(true);
+    try { /* index-30: katalog WAJIB terkirim saat aplikasi dibuka, tanpa langkah tambahan.
+              index-34: paksa hanya kiriman pertama sesi ini / sesudah gagal; fokus berikutnya
+              cukup cek tanda tangan data, tidak POST ulang katalog+logo tiap pindah aplikasi. */
+        let _katalogSudahPaksa = false;
+        const _katalogBuka = () => { kirimKatalogOnline(!_katalogSudahPaksa || _katalogGagal); _katalogSudahPaksa = true; };
         setTimeout(_katalogBuka, 500); setTimeout(_katalogBuka, 2000); setTimeout(_katalogBuka, 9000); setTimeout(_katalogBuka, 30000);
         setInterval(() => kirimKatalogOnline(_katalogGagal), 60000);
-        setInterval(_katalogBuka, 300000);
+        setInterval(() => { if (!document.hidden) _katalogBuka(); }, 300000);
         window.addEventListener('online', _katalogBuka);
         window.addEventListener('focus', _katalogBuka);
         document.addEventListener('visibilitychange', () => { if (!document.hidden) _katalogBuka(); });
@@ -8208,9 +8266,12 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             }).filter(Boolean);
         } catch(e) { return []; }
     }
+    let _sinkronNotaTerakhir = 0;
     function sinkronNotaOnlineTerbaru() {
         try {
             if (!navigator.onLine || typeof riwayatTransaksi === 'undefined' || !Array.isArray(riwayatTransaksi)) return;
+            /* index-34: jangan hitung ulang 60+ nota tiap aplikasi kembali fokus; maks sekali per 45 detik */
+            const _skrg = Date.now(); if (_skrg - _sinkronNotaTerakhir < 45000) return; _sinkronNotaTerakhir = _skrg;
             /* index-33: 60 nota terbaru + SEMUA nota belum lunas (walau di luar 60),
                agar nota belum lunas tersimpan online tanpa kedaluwarsa dan nota
                lunas hilang 6 bulan sejak dibuat (lunas telat lewat 6 bulan: 7 hari sejak lunas). Kunci sinkron baru supaya nota lama terkirim ulang
@@ -12258,7 +12319,7 @@ const oldRenderPiutang=renderPiutang;renderPiutang=function(){oldRenderPiutang.a
 const oldSave=save;save=function(k,v){let r=oldSave.apply(this,arguments);return r};
 function init(){ensureTabs();mhRenderDashboard();mhRenderStock();mhRenderCatalog();if(location.hash==='#katalog')switchTab('tabKatalog');addPaymentHistory();renderPaymentHistory();
  // Refresh summary and detect edits made by legacy functions/direct localStorage calls.
- setInterval(()=>{if(document.hidden)return;try{mhRenderDashboard();if($('tabPersediaan')&&$('tabPersediaan').classList.contains('active'))mhRenderStock();}catch(e){}},15000)
+ setInterval(()=>{if(document.hidden)return;try{if($('tabLaporan')&&$('tabLaporan').classList.contains('active'))mhRenderDashboard();if($('tabPersediaan')&&$('tabPersediaan').classList.contains('active'))mhRenderStock();}catch(e){}},15000)
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
@@ -16252,12 +16313,26 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
         var kirimSegmen = function(idx) {
           return btKirim(escpos(segmen[idx])).then(function(){
             if (idx + 1 >= segmen.length) { say('✓ Nota dikirim ke printer'); return; }
-            say('Lembar ' + (idx+1) + '/' + segmen.length + ' selesai, silakan potong');
+            say('Halaman ' + (idx+1) + ' dari ' + segmen.length + ' selesai dicetak. Potong kertasnya, lalu tekan tombol cetak halaman berikutnya.');
             var ov = document.createElement('div');
-            ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px';
-            ov.innerHTML = '<div style="background:#fff;color:#111827;border-radius:16px;padding:24px;max-width:360px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.35)"><h3 style="color:#111827;font-size:22px;margin:0 0 10px">Lembar ' + (idx+1) + ' dari ' + segmen.length + ' selesai</h3><p style="color:#374151;font-size:17px;font-weight:600;margin:0 0 18px">Silakan potong kertasnya dulu.</p><button style="background:#0f766e;color:#fff;border:0;border-radius:12px;padding:14px 20px;font-size:16px;width:100%">Lanjut Lembar Berikutnya</button></div>';
+            ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Potong kertas nota');
+            ov.style.cssText = 'position:fixed;inset:0;background:rgba(4,4,10,.78);z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px';
+            var _seg = ''; for (var _si = 0; _si < segmen.length; _si++) _seg += '<span style="flex:1;height:6px;border-radius:99px;background:' + (_si <= idx ? 'linear-gradient(90deg,#f5d67b,#d4a62a)' : 'rgba(255,255,255,.16)') + '"></span>';
+            ov.innerHTML =
+              '<div style="width:100%;max-width:380px;background:linear-gradient(165deg,#221a10,#14100b 60%,#0d0b08);color:#f7ecd2;border:1px solid rgba(212,166,42,.55);border-radius:24px;padding:24px 22px 20px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,235,190,.18);font-family:inherit">' +
+              '<div style="width:64px;height:64px;margin:0 auto 12px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;background:radial-gradient(circle at 35% 30%,#f7e08a,#d4a62a 70%);box-shadow:0 8px 22px rgba(212,166,42,.45);color:#241a05">✂️</div>' +
+              '<h3 style="margin:0 0 4px;font-size:21px;line-height:1.25;color:#ffe9ad">Halaman ' + (idx+1) + ' dari ' + segmen.length + ' selesai</h3>' +
+              '<div style="display:flex;gap:6px;margin:14px 2px 16px">' + _seg + '</div>' +
+              '<div style="display:flex;align-items:center;gap:8px;color:#f5d67b;font-size:15px;margin:0 0 6px"><span aria-hidden="true">✂</span><span style="flex:1;border-top:2px dashed rgba(245,214,123,.75)"></span></div>' +
+              '<p style="margin:0 0 4px;font-size:16.5px;font-weight:700;line-height:1.45">1. Potong kertas nota halaman ' + (idx+1) + ' dulu</p>' +
+              '<p style="margin:0 0 18px;font-size:14.5px;line-height:1.5;color:#d8c9a3">2. Sesudah terpotong, tekan tombol di bawah untuk mencetak halaman ' + (idx+2) + '.</p>' +
+              '<button type="button" data-lanjut="1" style="width:100%;min-height:56px;border:1px solid rgba(255,240,200,.8);border-radius:16px;background:linear-gradient(135deg,#f7e08a,#d4a62a 55%,#b8860b);color:#241a05;font:inherit;font-size:16.5px;font-weight:900;letter-spacing:.01em;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 10px 24px rgba(212,166,42,.35)">🖨️ Cetak Halaman ' + (idx+2) + ' dari ' + segmen.length + '</button>' +
+              '<button type="button" data-batal="1" style="width:100%;min-height:46px;margin-top:10px;border:1px solid rgba(255,255,255,.22);border-radius:14px;background:rgba(255,255,255,.06);color:#e8dcc0;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer">Batalkan sisa halaman</button>' +
+              '</div>';
             document.body.appendChild(ov);
-            ov.querySelector('button').onclick = function(){ ov.remove(); kirimSegmen(idx+1).catch(function(e){ say('Printer Bluetooth gagal: ' + btErr(e)); }); };
+            var _btnLanjut = ov.querySelector('[data-lanjut]'); if (_btnLanjut) _btnLanjut.focus();
+            ov.querySelector('[data-lanjut]').onclick = function(){ this.disabled = true; this.textContent = 'Mencetak halaman ' + (idx+2) + '…'; ov.remove(); kirimSegmen(idx+1).catch(function(e){ say('Printer Bluetooth gagal: ' + btErr(e)); }); };
+            ov.querySelector('[data-batal]').onclick = function(){ ov.remove(); say('Cetak halaman berikutnya dibatalkan. Nota halaman ' + (idx+1) + ' sudah tercetak.'); };
           });
         };
         kirimSegmen(0).catch(function (e) {
@@ -18625,12 +18700,28 @@ function pasang(){
   cb.innerHTML='<label for="f9CadFrek">Pengingat backup berkala:</label><select id="f9CadFrek" onchange="f9SetCadFrek(this.value)"><option value="1">Tiap hari</option><option value="3">Tiap 3 hari</option><option value="7">Tiap minggu</option></select><p class="hint" id="f9CadInfo"></p><button type="button" class="btn-cek" onclick="f9BackupSekarang()">⬇ Backup sekarang</button>';
   infoCad.parentNode.insertBefore(cb,infoCad.nextSibling)}
  segarkan9()}
-function segarkan9(){try{renderStok9()}catch(e){}try{renderTerlaris()}catch(e){}try{renderTempo()}catch(e){}try{renderLaba9()}catch(e){}try{renderCad9()}catch(e){}try{infoLang()}catch(e){}}
+function segarkan9(){ /* index-34: hanya panel di tab yang sedang dibuka; tab tertutup tidak digambar ulang */
+ if(document.hidden)return;
+ var aktif=function(id){var b=$(id);var t=b&&b.closest?b.closest('.tab-content'):null;return !!(t&&t.classList.contains('active'))};
+ if(aktif('f9Stok')||aktif('f9StokBadge'))try{renderStok9()}catch(e){}
+ if(aktif('f9Terlaris'))try{renderTerlaris()}catch(e){}
+ if(aktif('f9Tempo'))try{renderTempo()}catch(e){}
+ if(aktif('f9Laba'))try{renderLaba9()}catch(e){}
+ if(aktif('f9CadInfo'))try{renderCad9()}catch(e){}
+ try{infoLang()}catch(e){}}
 window.f9Segarkan=segarkan9;
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pasang);else pasang();
 setTimeout(pasang,800);setInterval(segarkan9,30000);
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.btn-tab'))setTimeout(segarkan9,150)});
 })();
 </script>
+<style id="mhLunas34">
+/* index-34: penimpa grid aksi Riwayat khusus tombol Tandai Lunas (baris penuh paling atas) */
+html body #tabelRiwayat .aksi > button.btn-lunas-rw {
+  order: -1 !important; grid-column: 1 / -1 !important;
+  min-height: 52px !important; padding: 10px 16px !important; margin: 0 0 2px !important;
+  font-size: 15.5px !important; border-radius: 14px !important;
+}
+</style>
 </body>
 </html>
