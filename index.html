@@ -11,7 +11,8 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
-<!-- index-20: nota thermal barang banyak dibagi lembar otomatis per 12 item, nomor halaman+kop ringkas lanjutan, total/stempel/QR/terima kasih hanya lembar terakhir, tidak potong tengah item. Versi sebelumnya index-19. -->
+<!-- index-21: batas maksimal 5 barang per lembar nota thermal (1-5=1, 6-10=2, 11-15=3). Versi sebelumnya index-20. -->
+<!-- index-20: nota thermal barang banyak dibagi lembar otomatis per 5 item, nomor halaman+kop ringkas lanjutan, total/stempel/QR/terima kasih hanya lembar terakhir, tidak potong tengah item. Versi sebelumnya index-19. -->
 <!-- index-19: print thermal dirapikan kiri-kanan, jarak konsisten, kode/terima kasih tengah, hemat kertas (feed lebih kecil). Versi sebelumnya index-18. -->
 <!-- index-18: QR berisi link nota online Worker mhj-nota akun h22397312 (KV 5 tahun); nota dikirim ke worker saat dibuat/print/WA. Versi sebelumnya index-17. -->
 <!-- index-17: QR/kode verifikasi print & WA disamakan dari data nota tersimpan yang sama (nomor INV, total, hash); isi QR terbaca No/Total/Kode nota itu. Versi sebelumnya: index-16.html -->
@@ -15893,7 +15894,7 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
   function domLines(root, w) {
     var out = [];
     var totalItem = root.querySelectorAll ? root.querySelectorAll('.p-item').length : 0;
-    var perLembar = 12, totalLembar = Math.max(1, Math.ceil(totalItem / perLembar)), itemKe = 0;
+    var perLembar = 5, totalLembar = Math.max(1, Math.ceil(totalItem / perLembar)), itemKe = 0;
     var kopRingkas = (($('namaToko') ? $('namaToko').value : '') || 'TOKO');
     if (totalLembar > 1) out.push({ t: 'Halaman 1/' + totalLembar, c: true, b: true });
     (function walk(el) {
