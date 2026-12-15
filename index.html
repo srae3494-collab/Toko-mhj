@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-12: nota print seperti gambar WA: stempel LUNAS/BELUM LUNAS miring di area total (tidak menindih barang), watermark, kode verifikasi + QR (browser & Bluetooth ESC/POS), rekening lengkap bila belum lunas, penutup sopan. Versi sebelumnya: index-11.html -->
 <!-- index-11: teks nota WA sopan menyertakan nomor rekening pembayaran lengkap dari Pengaturan Struk (bank, atas nama, nomor rekening) di nota belum lunas, rekap, tagihan, dan pengingat piutang. Versi sebelumnya: index-10.html -->
 <!-- index-10: kirim WA nota teks+gambar sekaligus (Web Share), watermark diagonal, kode verifikasi hash, QR verifikasi, metadata PNG. index-9: stok menipis+daftar belanja otomatis, harga langganan per pembeli, nota cepat barang terlaris, pengingat piutang jatuh tempo WA, laporan laba harian/mingguan/bulanan, pengingat backup berkala, scan barcode di nota, kirim nota via WA langsung. Versi sebelumnya: index-8.html -->
 <!-- index-8: timbangan satuan berat juga pakai pecahan (1/4, 1/2, 3/4, 1 1/2 kg; ketik 1/2, 1/2 kg, 1 1/2 kg; tombol cepat pecahan; tampilan nota/WA/cetak pecahan kg). Versi sebelumnya: index-7.html -->
@@ -5474,12 +5475,19 @@ input,select,textarea{min-height:48px;padding:10px 12px;box-sizing:border-box;wi
             <div class="p-line"></div>
             <div class="p-row" style="font-size:13px; margin-bottom:2px;"><span>Bayar</span><span id="pBayar"></span></div>
             <div class="p-row" style="font-size:14px; margin-bottom:4px;" id="pBarisKembali"><span id="pLabelKembaliKurang">Kembali</span><span id="pKembali"></span></div>
+            <div id="pWatermark" aria-hidden="true"></div>
             <div style="text-align:center; margin:6px 0;" id="pStatusNota"></div>
             <div class="p-line-bold"></div>
             <div class="p-bank" style="text-align:center; font-weight:bold; font-size:14px; margin-top:4px;" id="pInfoBank">Pembayaran VIA Transfer Bank BRI</div>
             <div class="p-rek" style="text-align:center; font-weight:bold; font-size:16px; margin-top:2px;" id="pInfoRek">Rina Herliani - 773101010543539</div>
             <div class="p-line"></div>
+            <div id="pVerif" style="text-align:center; margin-top:6px;">
+                <canvas id="pQrPrint" width="112" height="112" style="width:28mm; height:28mm;"></canvas>
+                <div id="pKodeVerif" style="font-size:11px; font-weight:bold; margin-top:2px;"></div>
+                <div style="font-size:10px;">Pindai QR / cocokkan kode untuk verifikasi nota asli</div>
+            </div>
             <div class="p-footer" style="text-align:center; font-weight:bold; font-size:15px; margin-top:4px;" id="pFooterTeks">Terima Kasih Telah Berbelanja!</div>
+            <div id="pSopan" style="text-align:center; font-size:11px; margin-top:3px;">Terima kasih atas kepercayaan Bapak/Ibu. Apabila ada yang kurang jelas atau ada kekeliruan, silakan hubungi kami. Semoga sehat dan lancar selalu.</div>
             <div class="p-web" style="text-align:center; font-weight:bold; font-size:12px; margin-top:4px;" id="pWebsite"></div>
             <div class="p-catatan" style="text-align:center; font-weight:bold; font-size:14px; margin-top:4px;" id="pCatatanKaki"></div>
         </div>
@@ -7229,11 +7237,11 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         if (selisih >= 0) {
             document.getElementById('pLabelKembaliKurang').innerText = "Kembali";
             document.getElementById('pKembali').innerText = "Rp " + selisih.toLocaleString('id-ID');
-            statusEl.className = 'nota-lunas'; statusEl.innerHTML = "<b style='font-size:16px;'>*** LUNAS ***</b>";
+            statusEl.className = 'nota-lunas'; statusEl.innerHTML = "<span class='p-stempel p-stempel-lunas'>LUNAS</span>";
         } else {
             document.getElementById('pLabelKembaliKurang').innerText = "KURANG";
             document.getElementById('pKembali').innerText = "Rp " + Math.abs(selisih).toLocaleString('id-ID');
-            statusEl.className = ''; statusEl.innerHTML = "<b style='font-size:15px; color:#000; font-style:normal;'>*** BELUM LUNAS ***</b>";
+            statusEl.className = 'nota-belum'; statusEl.innerHTML = "<span class='p-stempel p-stempel-belum'>BELUM LUNAS</span>";
         }
         document.getElementById('pInfoBank').innerText = pengaturanToko.infoBank;
         document.getElementById('pInfoRek').innerText = pengaturanToko.infoRek;
@@ -7244,6 +7252,31 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         document.getElementById('pFooterTeks').innerText = pengaturanToko.footer;
         isiWebsite(document.getElementById('pWebsite'), pengaturanToko.website);
         document.getElementById('pCatatanKaki').innerText = src.catatan;
+        /* index-12: rekening lengkap dari Pengaturan Struk (termasuk kolom yang sedang diisi) */
+        try {
+            var _elB = document.getElementById('settingInfoBank'), _elR = document.getElementById('settingInfoRek');
+            var _b = String((_elB && _elB.value) || pengaturanToko.infoBank || '').trim();
+            var _r = String((_elR && _elR.value) || pengaturanToko.infoRek || '').trim();
+            if (_b && _b !== 'undefined') document.getElementById('pInfoBank').innerText = _b;
+            if (_r && _r !== 'undefined') document.getElementById('pInfoRek').innerText = _r;
+        } catch (e) {}
+        /* index-12: watermark + kode verifikasi + QR sama seperti gambar WA */
+        try {
+            var _trxV = trx || { id: src.id, tanggal: (src.tgl || '') + ' ' + (src.jam || ''), pemesan: src.pemesan || 'Umum', items: src.items, diskon: src.diskon || 0, total: total, bayar: src.bayar || 0, kekurangan: Math.max(0, total - (src.bayar || 0)), status: selisih >= 0 ? 'LUNAS' : 'BELUM LUNAS' };
+            var _kode = (typeof kodeVerifNota === 'function') ? kodeVerifNota(_trxV) : '';
+            document.getElementById('pKodeVerif').innerText = _kode ? ('Kode verifikasi: ' + _kode) : '';
+            var _wm = document.getElementById('pWatermark');
+            if (_wm) _wm.innerText = ((document.getElementById('namaToko').value || 'TOKO') + ' \u00b7 ' + noDariId(src.id) + (_kode ? ' \u00b7 ' + _kode : '')).toUpperCase();
+            var _pa = document.getElementById('printArea');
+            if (_pa) _pa.dataset.qrVerif = 'MHJ-NOTA|' + noDariId(src.id) + '|' + total + '|' + _kode;
+            var _cv = document.getElementById('pQrPrint');
+            if (_cv && window.QRLib && _kode) {
+                var _ctx = _cv.getContext('2d');
+                _ctx.fillStyle = '#fff'; _ctx.fillRect(0, 0, _cv.width, _cv.height);
+                if (typeof gambarQrVerif === 'function') gambarQrVerif(_ctx, _trxV, _cv.width / 2, 6, _cv.width - 12);
+                _cv.style.display = '';
+            } else if (_cv) _cv.style.display = 'none';
+        } catch (e) {}
     }
 
     function simpanNotaSaja() {
@@ -7968,7 +8001,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             const buf = new Uint8Array(await blob.arrayBuffer());
             if (buf[0]!==137||buf[1]!==80) return blob;
             const enc = new TextEncoder();
-            const pasangan = [['Title','Nota '+noNota(trx)],['Author',document.getElementById('namaToko').value||''],['Description','Nota asli '+noNota(trx)+' total Rp '+(trx.total||0)+' kode verifikasi '+kodeVerifNota(trx)],['Software','Toko MHJ index-11']];
+            const pasangan = [['Title','Nota '+noNota(trx)],['Author',document.getElementById('namaToko').value||''],['Description','Nota asli '+noNota(trx)+' total Rp '+(trx.total||0)+' kode verifikasi '+kodeVerifNota(trx)],['Software','Toko MHJ index-12']];
             let sisip = [];
             pasangan.forEach(([k,v])=>{ const data=enc.encode(k+'\0'+v); const chunk=new Uint8Array(12+data.length); const dv=new DataView(chunk.buffer);
                 dv.setUint32(0,data.length); chunk.set(enc.encode('tEXt'),4); chunk.set(data,8);
@@ -10738,7 +10771,7 @@ var QRCode=req("index"),EC=req("QRErrorCorrectLevel");return {QRCode:QRCode,EC:E
         var el = $('pStatusNota');
         var list = trx ? listBayar(trx) : (splitOn ? splitBayar.filter(function (r) { return r.jumlah > 0; }) : []);
         var dp = trx ? (trx.dp && trx.status === 'BELUM LUNAS') : dpAktif();
-        if (dp) el.innerHTML = el.innerHTML.replace('*** BELUM LUNAS ***', '*** DP / BELUM LUNAS ***');
+        if (dp) el.innerHTML = el.innerHTML.replace('>BELUM LUNAS<', '>DP / BELUM LUNAS<');
         if (list.length > 1) {
             Array.prototype.slice.call(el.children).forEach(function (c) { if (/^Via:/.test(c.textContent)) c.remove(); });
             el.insertAdjacentHTML('beforeend', '<div style="font-size:12px;text-align:left;margin-top:3px">Rincian bayar:</div>' + list.map(function (p) {
@@ -15824,7 +15857,31 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
     var out = [];
     (function walk(el) {
       for (var n = el.firstElementChild; n; n = n.nextElementSibling) {
-        if (n.tagName === 'IMG' || n.tagName === 'SCRIPT' || n.hidden || n.style.display === 'none') continue;
+        if (n.tagName === 'IMG' || n.tagName === 'CANVAS' || n.tagName === 'SCRIPT' || n.hidden || n.style.display === 'none') continue;
+        if (id === 'pWatermark') continue; /* watermark hanya cetak browser; thermal memakai kode + QR */
+        if (id === 'pStatusNota') {
+          var st = (n.querySelector('.p-stempel') ? n.querySelector('.p-stempel').textContent : n.textContent).trim().toUpperCase();
+          if (st) { var bw = Math.min(w, st.length + 4), pad = Math.max(0, Math.floor((w - bw) / 2)), sp = rep(' ', pad);
+            out.push(feed(4));
+            out.push({ t: sp + '+' + rep('-', bw - 2) + '+', b: true });
+            out.push({ t: sp + '| ' + st + ' |', b: true, tall: true });
+            out.push({ t: sp + '+' + rep('-', bw - 2) + '+', b: true });
+            out.push(feed(4)); }
+          Array.prototype.forEach.call(n.querySelectorAll('.p-row'), function (r) {
+            var c2 = r.children; rowLines(c2[0] ? c2[0].textContent : '', c2[1] ? c2[1].textContent : '', w, false).forEach(function (x) { out.push(x); });
+          });
+          continue;
+        }
+        if (id === 'pVerif') {
+          var qrTeks = root.dataset && root.dataset.qrVerif;
+          if (qrTeks) { var qb = [0x1B,0x61,0x01, 0x1D,0x28,0x6B,0x04,0x00,0x31,0x41,0x32,0x00, 0x1D,0x28,0x6B,0x03,0x00,0x31,0x43,0x06, 0x1D,0x28,0x6B,0x03,0x00,0x31,0x45,0x31];
+            var qd = ascii(qrTeks), qlen = qd.length + 3;
+            qb.push(0x1D,0x28,0x6B, qlen & 255, (qlen >> 8) & 255, 0x31,0x50,0x30);
+            for (var qi = 0; qi < qd.length; qi++) qb.push(qd.charCodeAt(qi));
+            qb.push(0x1D,0x28,0x6B,0x03,0x00,0x31,0x51,0x30, 0x1B,0x61,0x00);
+            out.push({ raw: qb }); }
+          walk(n); continue;
+        }
         var cl = n.classList, id = n.id;
         if (cl.contains('p-line-bold')) { out.push({ t: rep('=', w) }); continue; }
         if (cl.contains('p-line')) { out.push({ t: rep('-', w) }); continue; }
@@ -15845,7 +15902,7 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
         if (n.style.textTransform === 'uppercase') t = t.toUpperCase();
         var c = n.style.textAlign === 'center';
         var inItem = !!(n.parentNode && n.parentNode.classList && n.parentNode.classList.contains('p-item'));
-        var b = inItem || /^(pStatusNota|pInfoBank|pInfoRek|pFooterTeks|pTelpToko|pPemesan|pTransfer)$/.test(id);
+        var b = inItem || /^(pStatusNota|pInfoBank|pInfoRek|pFooterTeks|pTelpToko|pPemesan|pTransfer|pKodeVerif)$/.test(id);
         var tall = id === 'pStatusNota';
         if (tall) out.push(feed(4));
         if (id === 'pWebsite') out.push({ t: 'KUNJUNGI WEBSITE KAMI', c: true });
@@ -17968,6 +18025,25 @@ html body, html body[data-role] { padding-top: calc(14px + env(safe-area-inset-t
   }
   html body #printArea #pInfoBank, html body #printArea #pInfoRek { text-align: center !important; }
   html body #printArea #pFooterTeks { margin-top: 6px !important; }
+  /* index-12: stempel miring di area total, sesudah daftar barang (tidak menindih barang) */
+  html body #printArea { position: relative !important; }
+  html body #printArea #pStatusNota { margin: 10px 0 !important; }
+  html body #printArea .p-stempel {
+    display: inline-block; transform: rotate(-8deg);
+    border: 3px double currentColor; border-radius: 6px;
+    padding: 4px 16px; font-size: 18px; font-weight: 900;
+    letter-spacing: .1em; opacity: .88; background: transparent !important;
+  }
+  html body #printArea .p-stempel-lunas { color: #15803d !important; -webkit-text-fill-color: #15803d !important; }
+  html body #printArea .p-stempel-belum { color: #dc2626 !important; -webkit-text-fill-color: #dc2626 !important; }
+  html body #printArea #pWatermark {
+    position: absolute; left: 50%; top: 58%; transform: translate(-50%,-50%) rotate(-24deg);
+    font-size: 13px; font-weight: 900; letter-spacing: .08em; white-space: nowrap;
+    color: rgba(15,118,110,.13) !important; -webkit-text-fill-color: rgba(15,118,110,.13) !important;
+    pointer-events: none; z-index: 0;
+  }
+  html body #printArea #pVerif, html body #printArea #pSopan { text-align: center !important; }
+  html body #printArea #pQrPrint { width: 28mm !important; height: 28mm !important; }
 }
 </style>
 
