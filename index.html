@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-31: logo toko dikirim ke worker mhj-nota (tersimpan sekali di KV logo:toko) dan tampil di web nota online, katalog, unduhan PNG/PDF; tombol Chat WA Toko + Telepon di nota/katalog online. Versi sebelumnya index-30. -->
 <!-- index-29: baris kode verifikasi dihapus dari teks WA nota, link nota online tetap. Versi sebelumnya index-28. -->
 <!-- index-28: sinkron ulang nota terbaru saat aplikasi dibuka (nota lama yang sudah lunas ikut berubah di nota online, alias kode tahap bayar lama) + katalog dipaksa terkirim saat aplikasi dibuka dengan retry bila gagal. Versi sebelumnya index-27. -->
 <!-- index-27: teks WA nota selalu sertakan link nota online yang bisa diklik (nota, rekap, tagihan, tagihan banyak, teks form) sehingga gambar tidak wajib; halaman nota online ada tombol Unduh Gambar (PNG) dan Unduh PDF. Versi sebelumnya index-26. -->
@@ -8001,6 +8002,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         return trx || {};
     }
     const NOTA_ONLINE_URL = 'https://mhj-nota.h22397312.workers.dev';
+    function _logoTokoOnline() { try { const im = document.getElementById('pLogoToko'); const src = im && im.src || ''; return (src.startsWith('data:image/') && src.length < 300000) ? src : ''; } catch(e) { return ''; } }
     /* index-25: kode verifikasi berubah bila bayar/status/isi nota berubah.
        Kode-kode lama disimpan sebagai alias agar QR yang sudah tercetak/terkirim
        tetap membuka nota online dengan status TERBARU (lunas/cicilan/edit). */
@@ -8042,7 +8044,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             const kunci = 'mh_nota_online_' + t.no + '_' + kode;
             if (!paksa && localStorage.getItem(kunci)) return;
             kirimKatalogOnline(false);
-            const payload = {kode, alias, toko:{nama:document.getElementById('namaToko').value, alamat:document.getElementById('alamatToko').value, telp:document.getElementById('telpToko').value, infoBank:pengaturanToko.infoBank, infoRek:pengaturanToko.infoRek}, nota:t};
+            const payload = {kode, alias, toko:{nama:document.getElementById('namaToko').value, alamat:document.getElementById('alamatToko').value, telp:document.getElementById('telpToko').value, infoBank:pengaturanToko.infoBank, infoRek:pengaturanToko.infoRek, logo:_logoTokoOnline()}, nota:t};
             if (!navigator.onLine) { _antreNotaOnline(payload); return Promise.resolve(false); }
             return _kirimPayloadNotaOnline(payload, kunci).then(() => true).catch(() => { _antreNotaOnline(payload); return false; });
         } catch(e) {}
@@ -8067,7 +8069,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             isiBoxSatuan: Number(m.hargaDus) > 0 && Number(m.isiBox) > 0 ? String(m.isiBoxSatuan || '') : '',
             varian: (Array.isArray(m.varian) ? m.varian : []).map(v => ({nama: String(v.nama || ''), harga: Number(v.harga) || 0})).filter(v => v.nama && v.harga > 0)
         })).filter(b => b.nama && b.harga > 0);
-        let hasil = {toko:{nama:document.getElementById('namaToko').value, alamat:document.getElementById('alamatToko').value, telp:document.getElementById('telpToko').value}, barang};
+        let hasil = {toko:{nama:document.getElementById('namaToko').value, alamat:document.getElementById('alamatToko').value, telp:document.getElementById('telpToko').value, logo:_logoTokoOnline()}, barang};
         if (JSON.stringify(hasil).length > 800000) hasil.barang = barang.map(b => ({nama:b.nama, harga:b.harga, satuan:b.satuan, kategori:b.kategori}));
         return hasil;
     }
