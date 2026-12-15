@@ -11,7 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
-<!-- index-25: nota online ikut berubah saat lunas/dicicil/diedit (kirim ulang paksa + alias kode lama, QR lama membuka status terbaru; antrean offline). Versi sebelumnya index-24. -->
+<!-- index-25: nota online ikut berubah saat lunas/dicicil/diedit (kirim ulang paksa + alias kode lama, QR lama membuka status terbaru; antrean offline) + QR link path bersih /n/<no>/<kode> tanpa ?k=, WA sertakan link nota online klik, petunjuk scan kamera HP di bawah QR, format lama ?k= tetap didukung, dan harga nota yang diubah dari master ditawari simpan ke master barang atau nota saja. Versi sebelumnya index-24. -->
 <!-- index-24: rata tengah teks akhir thermal sesudah QR, kontras modal potong kertas, watermark berjarak jelas. Versi sebelumnya index-23. -->
 <!-- index-23: print multi-lembar berhenti sesudah tiap lembar untuk dipotong, tombol Lanjut Lembar Berikutnya. Versi sebelumnya index-22. -->
 <!-- index-22: pembagian lembar nota thermal diseimbangkan maks 5/lembar (6=3+3, 7=4+3, 8=4+4, 9=5+4, 11=4+4+3). Versi sebelumnya index-21. -->
@@ -5497,7 +5497,7 @@ input,select,textarea{min-height:48px;padding:10px 12px;box-sizing:border-box;wi
             <div id="pVerif" style="text-align:center; margin-top:6px;">
                 <canvas id="pQrPrint" width="112" height="112" style="width:20mm; height:20mm;"></canvas>
                 <div id="pKodeVerif" style="font-size:11px; font-weight:bold; margin-top:2px;"></div>
-                <div id="pPindaiQr" style="font-size:10px; text-align:center;">Pindai QR untuk verifikasi</div>
+                <div id="pPindaiQr" style="font-size:10px; text-align:center;">Scan QR pakai kamera HP untuk lihat nota online</div>
             </div>
             <div class="p-footer" style="text-align:center; font-weight:bold; font-size:15px; margin-top:4px;" id="pFooterTeks">Terima Kasih Telah Berbelanja!</div>
             <div id="pSopan" style="text-align:center; font-size:11px; margin-top:3px;">Semoga sehat & lancar selalu.</div>
@@ -6906,6 +6906,31 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
     }
     var _tSaran = 0;
     document.addEventListener('input', function (e) { if (e.target && e.target.id === 'namaBarang') { clearTimeout(_tSaran); _tSaran = setTimeout(renderSaranNama, 150); } });
+    /* Harga nota diubah dari harga master -> tanya: simpan ke master atau nota saja.
+       Satuan lusin/box/varian/kg-gram diperbarui di field master yang sesuai. */
+    function tanyaSimpanHargaMaster(mst, satuan, harga) {
+        try {
+            if (!mst || !(harga > 0)) return;
+            let sat = String(satuan || '').trim().toLowerCase(), satMaster = String(mst.satuan || '').trim().toLowerCase();
+            let hargaMaster = hargaUntukSatuan(mst, satuan);
+            if (isNaN(hargaMaster) || Math.round(hargaMaster) === Math.round(harga)) return;
+            let terapkan = null, label = satuan || mst.satuan || '';
+            if (sat && sat === satMaster) terapkan = () => { mst.harga = harga; };
+            else if (satMaster === 'kg' && sat === 'gram') terapkan = () => { mst.harga = harga * 1000; };
+            else if (satMaster === 'gram' && sat === 'kg') terapkan = () => { mst.harga = harga / 1000; };
+            else if (sat === 'lusin') terapkan = () => { mst.hargaLusin = harga; };
+            else if (sat === 'box' || sat === 'dus') terapkan = () => { mst.hargaDus = harga; };
+            else if (Array.isArray(mst.varian)) { let vv = mst.varian.find(x => String(x.nama).trim().toLowerCase() === sat); if (vv) terapkan = () => { vv.harga = harga; }; }
+            if (!terapkan) return; /* satuan lain: skala harga dasar tidak pasti, jangan tebak */
+            let rp = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+            if (confirm('Harga ' + mst.nama + (label ? ' per ' + label : '') + ' diubah dari harga master ' + rp(hargaMaster) + ' menjadi ' + rp(harga) + '.\n\nSimpan harga baru ini ke master barang?\n\nOK = Simpan ke master (nota berikutnya pakai harga baru)\nBatal = Harga nota ini saja (master tetap ' + rp(hargaMaster) + ')')) {
+                terapkan();
+                save('tb_master_barang', masterBarang);
+                renderTabelMaster(); renderQuickList();
+                if (typeof toast === 'function') toast('✓ Harga master ' + mst.nama + ' diperbarui jadi ' + rp(harga));
+            }
+        } catch (e) {}
+    }
     function tambahItem() {
         if (notaSelesai) resetFormNota(true);
         let nama = document.getElementById('namaBarang').value.trim();
@@ -6943,6 +6968,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             let butuh = stokTerpakai(mst, finalQty !== null ? finalQty : 1, satuan);
             if (dipakai + butuh > mst.stok + 1e-9 && !confirm(`Stok ${mst.nama} tinggal ${labelStok(mst)}. Tetap tambahkan?`)) return;
         }
+        if (mst && finalQty !== null) tanyaSimpanHargaMaster(mst, satuan, harga);
         let lamaItem = editItemIdx !== null ? daftarBelanja[editItemIdx] : null;
         let samaNama = lamaItem && lamaItem.nama.trim().toLowerCase() === nama.toLowerCase();
         let itemBaru = { nama, qty: finalQty, satuan, harga, subtotal, modal, faktor: mst ? faktorSatuan(mst, satuan) : (samaNama && lamaItem.faktor ? lamaItem.faktor : 1) };
@@ -8027,7 +8053,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
     function isiQrVerifNota(trx) {
         const t = _trxVerifKanonik(trx);
         kirimNotaOnline(t);
-        return NOTA_ONLINE_URL + '/n/' + encodeURIComponent(noNota(t)) + '?k=' + kodeVerifNota(t);
+        return NOTA_ONLINE_URL + '/n/' + encodeURIComponent(noNota(t)) + '/' + kodeVerifNota(t);
     }
     function kodeVerifNota(trx) {
         try {
@@ -8041,7 +8067,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             return hex.slice(0,4) + '-' + hex.slice(4,8) + '-' + hex.slice(8,12);
         } catch (e) { return ''; }
     }
-    function barisVerifWa(trx) { const k = kodeVerifNota(trx); return k ? `🔒 Kode verifikasi nota: *${k}*\n` : ''; }
+    function barisVerifWa(trx) { const k = kodeVerifNota(trx); return k ? `🔒 Kode verifikasi nota: *${k}*\n🔗 Lihat nota online: ${isiQrVerifNota(trx)}\n` : ''; }
     function gambarQrVerif(ctx, trx, cx, y, ukuran) {
         try {
             if (!window.QRLib) return false;
@@ -8186,7 +8212,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             ctx.fillText(kodeVerifNota(trx), W/2, y); y += 12;
             if (gambarQrVerif(ctx, trx, W/2, y, 92)) y += 104;
             ctx.font = '9px ' + BR; ctx.fillStyle = '#555';
-            ctx.fillText('Scan QR / cocokkan kode dengan teks WA.', W/2, y); y += 12;
+            ctx.fillText('Scan QR pakai kamera HP / cocokkan kode dengan teks WA.', W/2, y); y += 12;
             ctx.fillText('Kode berubah bila isi nota diedit.', W/2, y); y += 6;
             ctx.fillStyle = '#000';
             return y + 12;
