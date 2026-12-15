@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-18: QR berisi link nota online Worker mhj-nota akun h22397312 (KV 5 tahun); nota dikirim ke worker saat dibuat/print/WA. Versi sebelumnya index-17. -->
 <!-- index-17: QR/kode verifikasi print & WA disamakan dari data nota tersimpan yang sama (nomor INV, total, hash); isi QR terbaca No/Total/Kode nota itu. Versi sebelumnya: index-16.html -->
 <!-- index-16: print thermal dipendekkan: QR lebih kecil (modul 4 / 20mm), stempel satu baris [ LUNAS ], garis dobel digabung, spasi/feed dikurangi, penutup terima kasih ringkas 2 baris. Tetap kop/item/total/stempel/rekening belum lunas/QR+kode/terima kasih. Versi sebelumnya: index-15.html -->
 <!-- index-15: print thermal diperbaiki (id elemen dibaca sebelum dipakai): QR ESC/POS tercetak, stempel LUNAS/BELUM LUNAS kotak, ucapan terima kasih tercetak, baris watermark nama toko/nomor nota dobel di bawah dihapus, urutan seperti gambar WA. Versi sebelumnya: index-14.html -->
@@ -7089,6 +7090,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             return null;
         }
         notaSelesai = true;
+        try { if (typeof kirimNotaOnline === 'function') kirimNotaOnline(trx); } catch(e) {}
         window.suaraNotaTerakhir = { id: trx.id, total: total, kembali: selisih > 0 ? selisih : 0, kurang: selisih < 0 ? -selisih : 0 };
         renderQuickList();
         return trx;
@@ -7957,9 +7959,22 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         } catch (e) {}
         return trx || {};
     }
+    const NOTA_ONLINE_URL = 'https://mhj-nota.h22397312.workers.dev';
+    function kirimNotaOnline(trx) {
+        try {
+            const t = _trxVerifKanonik(trx);
+            if (!t || !t.no || !navigator.onLine) return;
+            const kode = kodeVerifNota(t);
+            const kunci = 'mh_nota_online_' + t.no + '_' + kode;
+            if (localStorage.getItem(kunci)) return;
+            fetch(NOTA_ONLINE_URL + '/nota', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({kode, toko:{nama:document.getElementById('namaToko').value, alamat:document.getElementById('alamatToko').value, telp:document.getElementById('telpToko').value, infoBank:pengaturanToko.infoBank, infoRek:pengaturanToko.infoRek}, nota:t})})
+              .then(r=>{ if(r.ok) localStorage.setItem(kunci,'1'); }).catch(()=>{});
+        } catch(e) {}
+    }
     function isiQrVerifNota(trx) {
         const t = _trxVerifKanonik(trx);
-        return 'MHJ-NOTA\nNo: ' + noNota(t) + '\nTotal: Rp ' + Number(t.total || 0).toLocaleString('id-ID') + '\nKode verifikasi: ' + kodeVerifNota(t);
+        kirimNotaOnline(t);
+        return NOTA_ONLINE_URL + '/n/' + encodeURIComponent(noNota(t)) + '?k=' + kodeVerifNota(t);
     }
     function kodeVerifNota(trx) {
         try {
@@ -8021,7 +8036,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             const buf = new Uint8Array(await blob.arrayBuffer());
             if (buf[0]!==137||buf[1]!==80) return blob;
             const enc = new TextEncoder();
-            const pasangan = [['Title','Nota '+noNota(trx)],['Author',document.getElementById('namaToko').value||''],['Description','Nota asli '+noNota(trx)+' total Rp '+(trx.total||0)+' kode verifikasi '+kodeVerifNota(trx)],['Software','Toko MHJ index-17']];
+            const pasangan = [['Title','Nota '+noNota(trx)],['Author',document.getElementById('namaToko').value||''],['Description','Nota asli '+noNota(trx)+' total Rp '+(trx.total||0)+' kode verifikasi '+kodeVerifNota(trx)],['Software','Toko MHJ index-18']];
             let sisip = [];
             pasangan.forEach(([k,v])=>{ const data=enc.encode(k+'\0'+v); const chunk=new Uint8Array(12+data.length); const dv=new DataView(chunk.buffer);
                 dv.setUint32(0,data.length); chunk.set(enc.encode('tEXt'),4); chunk.set(data,8);
