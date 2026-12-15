@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-19: print thermal dirapikan kiri-kanan, jarak konsisten, kode/terima kasih tengah, hemat kertas (feed lebih kecil). Versi sebelumnya index-18. -->
 <!-- index-18: QR berisi link nota online Worker mhj-nota akun h22397312 (KV 5 tahun); nota dikirim ke worker saat dibuat/print/WA. Versi sebelumnya index-17. -->
 <!-- index-17: QR/kode verifikasi print & WA disamakan dari data nota tersimpan yang sama (nomor INV, total, hash); isi QR terbaca No/Total/Kode nota itu. Versi sebelumnya: index-16.html -->
 <!-- index-16: print thermal dipendekkan: QR lebih kecil (modul 4 / 20mm), stempel satu baris [ LUNAS ], garis dobel digabung, spasi/feed dikurangi, penutup terima kasih ringkas 2 baris. Tetap kop/item/total/stempel/rekening belum lunas/QR+kode/terima kasih. Versi sebelumnya: index-15.html -->
@@ -15681,7 +15682,7 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
   function btOk() { return !!(navigator.bluetooth && window.isSecureContext); }
   function kolom() { return Number(ls('tb_bt_kolom')) === 48 ? 48 : 32; }
   function btAktif() { return btOk() && ls('tb_bt_aktif') === '1'; }
-  function feedBaris() { var v = ls('tb_bt_feed'); v = (v === null || v === '') ? 2 : Number(v); return v >= 0 && v <= 6 ? Math.floor(v) : 2; }
+  function feedBaris() { var v = ls('tb_bt_feed'); v = (v === null || v === '') ? 1 : Number(v); return v >= 0 && v <= 6 ? Math.floor(v) : 1; }
   function logoOn() { return ls('tb_bt_logo') !== '0'; }
   /* Logo toko -> bitmap hitam-putih (perintah GS v 0). Dilebarkan sepenuh kertas supaya selalu pas di tengah. */
   function logoBytes() {
@@ -15925,10 +15926,10 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
           });
           continue;
         }
-        if (n.querySelector('div')) { walk(n); if (cl.contains('p-item')) out.push(feed(3)); continue; }
+        if (n.querySelector('div')) { walk(n); if (cl.contains('p-item')) out.push(feed(2)); continue; }
         var t = n.textContent.trim(); if (!t) continue;
         if (n.style.textTransform === 'uppercase') t = t.toUpperCase();
-        var c = n.style.textAlign === 'center';
+        var c = n.style.textAlign === 'center' || /^(pKodeVerif|pFooterTeks|pInfoBank|pInfoRek|pTransfer)$/.test(id);
         var inItem = !!(n.parentNode && n.parentNode.classList && n.parentNode.classList.contains('p-item'));
         var b = inItem || /^(pStatusNota|pInfoBank|pInfoRek|pFooterTeks|pTelpToko|pPemesan|pTransfer|pKodeVerif)$/.test(id);
         var tall = id === 'pStatusNota';
