@@ -8037,6 +8037,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             const alias = _aliasNotaOnline(t.no, (aliasTambahan || []).concat([kode]));
             const kunci = 'mh_nota_online_' + t.no + '_' + kode;
             if (!paksa && localStorage.getItem(kunci)) return;
+            kirimKatalogOnline(false);
             const payload = {kode, alias, toko:{nama:document.getElementById('namaToko').value, alamat:document.getElementById('alamatToko').value, telp:document.getElementById('telpToko').value, infoBank:pengaturanToko.infoBank, infoRek:pengaturanToko.infoRek}, nota:t};
             if (!navigator.onLine) { _antreNotaOnline(payload); return; }
             _kirimPayloadNotaOnline(payload, kunci).catch(() => _antreNotaOnline(payload));
@@ -8050,6 +8051,36 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         } catch(e) {}
     }
     try { window.addEventListener('online', flushAntreNotaOnline); setTimeout(flushAntreNotaOnline, 4000); } catch(e) {}
+    /* index-26: katalog barang online dari halaman nota QR (menu Cek Katalog Barang).
+       Dikirim ke worker mhj-nota hanya nama+harga+satuan+kategori (tanpa modal/stok). */
+    function _payloadKatalogOnline() {
+        const barang = (typeof masterBarang !== 'undefined' && Array.isArray(masterBarang) ? masterBarang : []).map(m => ({
+            nama: String(m.nama || ''), harga: Number(m.harga) || 0, satuan: String(m.satuan || ''),
+            kategori: String(m.kategori || 'Lainnya'),
+            hargaLusin: Number(m.hargaLusin) > 0 ? Number(m.hargaLusin) : null,
+            hargaDus: Number(m.hargaDus) > 0 ? Number(m.hargaDus) : null,
+            isiBox: Number(m.hargaDus) > 0 && Number(m.isiBox) > 0 ? Number(m.isiBox) : null,
+            isiBoxSatuan: Number(m.hargaDus) > 0 && Number(m.isiBox) > 0 ? String(m.isiBoxSatuan || '') : '',
+            varian: (Array.isArray(m.varian) ? m.varian : []).map(v => ({nama: String(v.nama || ''), harga: Number(v.harga) || 0})).filter(v => v.nama && v.harga > 0)
+        })).filter(b => b.nama && b.harga > 0);
+        return {toko:{nama:document.getElementById('namaToko').value, alamat:document.getElementById('alamatToko').value, telp:document.getElementById('telpToko').value}, barang};
+    }
+    let _katalogOnlineSibuk = false;
+    function kirimKatalogOnline(paksa) {
+        try {
+            if (_katalogOnlineSibuk || !navigator.onLine) return;
+            const payload = _payloadKatalogOnline();
+            if (!payload.barang.length) return;
+            const sig = JSON.stringify(payload);
+            if (!paksa && localStorage.getItem('mh_katalog_nota_sig') === sig) return;
+            _katalogOnlineSibuk = true;
+            fetch(NOTA_ONLINE_URL + '/katalog', {method:'POST', headers:{'Content-Type':'application/json'}, body: sig})
+              .then(r => { if (!r.ok) throw new Error('http ' + r.status); try { localStorage.setItem('mh_katalog_nota_sig', sig); } catch(e) {} })
+              .catch(() => {})
+              .then(() => { _katalogOnlineSibuk = false; });
+        } catch(e) { _katalogOnlineSibuk = false; }
+    }
+    try { setTimeout(() => kirimKatalogOnline(false), 6000); setInterval(() => kirimKatalogOnline(false), 60000); window.addEventListener('online', () => kirimKatalogOnline(false)); } catch(e) {}
     function isiQrVerifNota(trx) {
         const t = _trxVerifKanonik(trx);
         kirimNotaOnline(t);
