@@ -11,7 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
-<!-- index-35: impor nota dari link (#impor=) masuk Riwayat tanpa mengurangi stok. Versi sebelumnya index-34. -->
+<!-- index-36: perbaiki impor nota dari link (#impor=) yang di index-35 tersisip di dalam template tes printer sehingga tidak jalan; kini script impor berdiri sendiri di akhir body, menunggu PIN dibuka, nota masuk Riwayat beserta riwayat pembayaran tanpa mengurangi stok, lalu print bila ?cetak=1. Rincian bayar di print kini menyertakan tanggal. Versi sebelumnya index-35. -->
 <!-- index-34: aplikasi lebih ringan (animasi denyut dekoratif dimatikan, render Riwayat/daftar barang sekali jalan, render tab lain ditunda sampai santai/dibuka, katalog online tidak dikirim ulang tiap fokus, sinkron nota di-throttle), tombol Tandai Lunas diperbagus (baris penuh, ikon centang, sisa kekurangan), modal potong kertas diperbagus (langkah jelas, garis potong, tombol Cetak Halaman Berikutnya + batal). Versi sebelumnya index-33. -->
 <!-- index-33: masa simpan nota online mengikuti status (belum lunas tanpa kedaluwarsa walau lewat 6 bulan, lunas hilang 6 bulan sejak nota dibuat, lunas sesudah lewat 6 bulan hilang 7 hari sejak lunas); sinkron 60 nota terbaru + semua nota belum lunas. Versi sebelumnya index-32. -->
 <!-- index-31: logo toko dikirim ke worker mhj-nota (tersimpan sekali di KV logo:toko) dan tampil di web nota online, katalog, unduhan PNG/PDF; tombol Chat WA Toko + Telepon di nota/katalog online. Versi sebelumnya index-30. -->
@@ -8664,34 +8664,6 @@ html, body { margin: 0; padding: 0; background: #fff; }
 body { width: 100%; padding: 4mm 2mm; box-sizing: border-box; font: bold 14px/1.3 Arial, Helvetica, sans-serif; color: #000; text-align: center; word-wrap: break-word; }
 .ekor { height: 8mm; }
 </style></head><body>${isi.join('<br>')}<div class="ekor"></div>
-<script>
-/* index-35: impor nota dari link. Buka aplikasi dengan #impor=<data> -> nota masuk Riwayat
-   sesudah konfirmasi. Stok TIDAK dikurangi (nota lama). */
-(function(){
-  function jalan(){
-    var m = location.hash.match(/#impor=([A-Za-z0-9_-]+)/);
-    if (!m) return;
-    try {
-      var b64 = m[1].replace(/-/g,'+').replace(/_/g,'/');
-      while (b64.length % 4) b64 += '=';
-      var trx = JSON.parse(decodeURIComponent(escape(atob(b64))));
-      if (!trx || !Array.isArray(trx.items) || !trx.no) throw new Error('data');
-      history.replaceState(null,'',location.pathname+location.search);
-      if (riwayatTransaksi.some(function(t){ return t && t.no === trx.no; })) { alert('Nota ' + trx.no + ' sudah ada di aplikasi.'); return; }
-      if (!confirm('Masukkan nota ' + trx.no + ' (' + trx.pemesan + ', total Rp ' + Number(trx.total||0).toLocaleString('id-ID') + ') ke Riwayat? Stok tidak dikurangi.')) return;
-      riwayatTransaksi.unshift(trx);
-      riwayatTransaksi.sort(function(a,b){ return String(b.tanggal||'').localeCompare(String(a.tanggal||'')); });
-      save('tb_riwayat', riwayatTransaksi);
-      try { if (typeof kirimNotaOnline === 'function') kirimNotaOnline(trx, true); } catch(e) {}
-      try { renderRiwayat(); } catch(e) {}
-      alert('Nota ' + trx.no + ' sudah masuk Riwayat. Sisa pembayaran Rp ' + Number(trx.kekurangan||0).toLocaleString('id-ID') + '.');
-      if (/[?&]cetak=1/.test(location.search) && typeof cetakUlangNota === 'function') setTimeout(function(){ cetakUlangNota(trx.id); }, 600);
-    } catch(e) { alert('Link impor nota tidak terbaca.'); }
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(jalan, 800); });
-  else setTimeout(jalan, 800);
-})();
-</script>
 </body></html>`;
 
         let w = window.open('', '_blank');
@@ -11162,8 +11134,9 @@ var QRCode=req("index"),EC=req("QRErrorCorrectLevel");return {QRCode:QRCode,EC:E
         if (dp) el.innerHTML = el.innerHTML.replace('>BELUM LUNAS<', '>DP / BELUM LUNAS<');
         if (list.length > 1) {
             Array.prototype.slice.call(el.children).forEach(function (c) { if (/^Via:/.test(c.textContent)) c.remove(); });
-            el.insertAdjacentHTML('beforeend', '<div style="font-size:12px;text-align:left;margin-top:3px">Rincian bayar:</div>' + list.map(function (p) {
-                return '<div class="p-row" style="font-size:12px"><span>' + esc(p.metode) + '</span><span>' + Number(p.jumlah).toLocaleString('id-ID') + '</span></div>';
+            el.insertAdjacentHTML('beforeend', '<div style="font-size:12px;text-align:left;margin-top:3px">Riwayat pembayaran:</div>' + list.map(function (p) {
+                var tgl = p.tgl ? String(p.tgl).slice(0,10).split('-').reverse().join('/') + ' ' : '';
+                return '<div class="p-row" style="font-size:12px"><span>' + esc(tgl + (p.metode || '')) + '</span><span>' + Number(p.jumlah).toLocaleString('id-ID') + '</span></div>';
             }).join(''));
         }
     };
@@ -18753,5 +18726,46 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
   font-size: 15.5px !important; border-radius: 14px !important;
 }
 </style>
+<script>
+/* index-36: impor nota dari link. Buka aplikasi dengan #impor=<data> -> nota masuk Riwayat
+   sesudah konfirmasi, beserta riwayat pembayaran (trx.pembayaran). Stok TIDAK dikurangi
+   (nota lama). Bila ?cetak=1, sesudah masuk langsung print. */
+(function(){
+  function terkunci(){
+    var l = document.getElementById('lockScreen');
+    return !!(l && getComputedStyle(l).display !== 'none');
+  }
+  function jalan(coba){
+    var m = location.hash.match(/#impor=([A-Za-z0-9_-]+)/);
+    if (!m) return;
+    if (terkunci() && (coba||0) < 120) { setTimeout(function(){ jalan((coba||0)+1); }, 1000); return; }
+    try {
+      var b64 = m[1].replace(/-/g,'+').replace(/_/g,'/');
+      while (b64.length % 4) b64 += '=';
+      var trx = JSON.parse(decodeURIComponent(escape(atob(b64))));
+      if (!trx || !Array.isArray(trx.items) || !trx.no) throw new Error('data');
+      if (!Array.isArray(trx.pembayaran)) trx.pembayaran = [];
+      history.replaceState(null,'',location.pathname+location.search);
+      var ada = riwayatTransaksi.find(function(t){ return t && t.no === trx.no; });
+      if (ada) {
+        alert('Nota ' + trx.no + ' sudah ada di aplikasi.');
+        if (/[?&]cetak=1/.test(location.search) && typeof cetakUlangNota === 'function') setTimeout(function(){ cetakUlangNota(ada.id); }, 600);
+        return;
+      }
+      var jmlBayar = trx.pembayaran.reduce(function(a,p){ return a + (Number(p.jumlah)||0); }, 0);
+      if (!confirm('Masukkan nota ' + trx.no + ' (' + trx.pemesan + ', total Rp ' + Number(trx.total||0).toLocaleString('id-ID') + ') ke Riwayat beserta ' + trx.pembayaran.length + ' riwayat pembayaran (Rp ' + jmlBayar.toLocaleString('id-ID') + ', sisa Rp ' + Number(trx.kekurangan||0).toLocaleString('id-ID') + ')? Stok tidak dikurangi.')) return;
+      riwayatTransaksi.unshift(trx);
+      riwayatTransaksi.sort(function(a,b){ return String(b.tanggal||'').localeCompare(String(a.tanggal||'')); });
+      save('tb_riwayat', riwayatTransaksi);
+      try { if (typeof kirimNotaOnline === 'function') kirimNotaOnline(trx, true); } catch(e) {}
+      try { renderRiwayat(); } catch(e) {}
+      alert('Nota ' + trx.no + ' sudah masuk Riwayat beserta ' + trx.pembayaran.length + ' riwayat pembayaran. Sisa pembayaran Rp ' + Number(trx.kekurangan||0).toLocaleString('id-ID') + '.');
+      if (/[?&]cetak=1/.test(location.search) && typeof cetakUlangNota === 'function') setTimeout(function(){ cetakUlangNota(trx.id); }, 600);
+    } catch(e) { alert('Link impor nota tidak terbaca.'); }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(jalan, 800); });
+  else setTimeout(jalan, 800);
+})();
+</script>
 </body>
 </html>
