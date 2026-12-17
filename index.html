@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-42: perbaiki tombol Mulai Print tidak berfungsi (printArea ditampilkan lagi sebelum print). Versi sebelumnya index-41. -->
 <!-- index-41: kembali seperti sebelumnya (modal potong per halaman), bedanya jumlah barang per halaman diatur sebelum print. Versi sebelumnya index-40. -->
 <!-- index-38: modal potong kertas ada pilihan cetak semua sisa halaman sekaligus; hasil print tanpa teks Lanjutan-Halaman. Versi sebelumnya index-37. -->
 <!-- index-37: impor nota yang sudah ada kini memperbarui status/sisa/riwayat pembayaran (INV-0079 tampil LUNAS padahal sisa Rp798.000). Versi sebelumnya index-36. -->
@@ -16334,7 +16335,8 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
         ov0.querySelector('[data-cetak]').onclick = function(){
           try { localStorage.setItem('tb_barang_per_halaman', String(per)); } catch(e) {}
           ov0.remove(); window.__mhPerHalamanDipilih = true;
-          try { window.print(); } finally { window.__mhPerHalamanDipilih = false; }
+          pa.style.display = 'block';
+          try { window.print(); } finally { window.__mhPerHalamanDipilih = false; pa.style.display = 'none'; }
         };
         return;
       }
