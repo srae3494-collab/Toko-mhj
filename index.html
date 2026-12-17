@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-59: perbaiki tombol edit riwayat upah, tambah kirim WA per riwayat. Versi sebelumnya index-58. -->
 <!-- index-58: tambah katalog bisa tentukan qty, nama grup katalog bisa diganti. Versi sebelumnya index-57. -->
 <!-- index-57: tampilan menu Buruh diperbaiki ringkas rapi (rombak grid dibatalkan). Versi sebelumnya index-56. -->
 <!-- index-55: menu Buruh dikecilkan semua font teks kolom tombol. Versi sebelumnya index-54. -->
@@ -19010,6 +19011,29 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
     try{ localStorage.setItem('tb_buruh_riwayat', JSON.stringify(riw)); }catch(e){}
     buruhRiwayatRender();
   };
+  window.buruhEditRiwayat=function(id){
+    var riw=[]; try{ riw=JSON.parse(localStorage.getItem('tb_buruh_riwayat')||'[]'); }catch(e){}
+    var r=riw.find(function(x){ return String(x.id)===String(id); }); if(!r){ alert('Riwayat tidak ditemukan.'); return; }
+    keranjang=JSON.parse(JSON.stringify(r.items||[])); editId=r.id;
+    document.getElementById('buruhNama').value=r.nama||'';
+    buruhKeranjang();
+    document.getElementById('tabBuruh').scrollIntoView({behavior:'smooth'});
+    alert('Riwayat upah '+r.nama+' dimuat ke keranjang. Ubah seperlunya, lalu tap Simpan Upah.');
+  };
+  window.buruhKirimRiwayat=function(id){
+    var riw=[]; try{ riw=JSON.parse(localStorage.getItem('tb_buruh_riwayat')||'[]'); }catch(e){}
+    var r=riw.find(function(x){ return String(x.id)===String(id); }); if(!r) return;
+    var baris=['👷 *UPAH BURUH*','━━━━━━━━━━━━━━','Nama: *'+r.nama+'*','Tanggal: '+r.tanggal,''];
+    var gT=null, sub=0;
+    (r.items||[]).forEach(function(k){
+      if(k.grup!==gT){ if(gT!==null) baris.push('Subtotal: *Rp '+rp(sub)+'*',''); gT=k.grup; sub=0; baris.push('🧾 *'+(gT||'Katalog')+'*'); }
+      sub+=k.qty*k.upah;
+      baris.push('• '+k.nama+' — '+k.qty+(k.satuan?' '+k.satuan:'')+' x Rp '+rp(k.upah)+' = Rp '+rp(k.qty*k.upah));
+    });
+    if(gT!==null) baris.push('Subtotal: *Rp '+rp(sub)+'*');
+    baris.push('','━━━━━━━━━━━━━━','💰 *TOTAL UPAH: Rp '+rp(r.total)+'*','','Terima kasih 🙏');
+    window.open('https://wa.me/?text='+encodeURIComponent(baris.join('\n')),'_blank');
+  };
   window.buruhRiwayatRender=function(){
     var box=document.getElementById('buruhRiwayat'); if(!box) return;
     var riw=[]; try{ riw=JSON.parse(localStorage.getItem('tb_buruh_riwayat')||'[]'); }catch(e){}
@@ -19018,6 +19042,7 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
       +'<div style="display:flex;gap:6px;margin-top:8px"><button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="buruhCekRincian('+r.id+')">🔍 Cek Rincian</button>'
       +'<button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="buruhEditRiwayat('+r.id+')">✏️ Edit</button>'
       +'<button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="buruhHapusRiwayat('+r.id+')">🗑 Hapus</button></div>'
+      +'<button class="btn-cek" style="width:100%;min-height:46px;font-weight:800;margin-top:6px" onclick="buruhKirimRiwayat('+r.id+')">💬 Kirim WA Riwayat Ini</button>'
       +'<div id="buruh-rincian-'+r.id+'" style="display:none;margin-top:8px"></div></div>';
     }).join(''):'<p style="opacity:.8">Belum ada upah tersimpan.</p>';
   };
