@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-50: riwayat upah buruh bisa diedit, tombol salin diganti Kirim WA. Versi sebelumnya index-49. -->
 <!-- index-49: menu Buruh dirapikan: baris ringkas, subtotal per nota, total menempel di bawah. Versi sebelumnya index-48. -->
 <!-- index-48: keranjang upah buruh barang dipisah per nota (grup per nota). Versi sebelumnya index-47. -->
 <!-- index-47: riwayat upah buruh ada tombol cek rincian dan hapus. Versi sebelumnya index-46. -->
@@ -5803,7 +5804,7 @@ html body .nf-lunas {
         <div id="buruhList"></div>
         <div class="total" style="position:sticky;bottom:76px;z-index:5;font-size:20px;font-weight:800;margin:14px 0;padding:12px;border-radius:12px;background:rgba(20,16,8,.92);color:#ffe9ad;text-align:center">Total Upah: Rp <span id="buruhTotal">0</span></div>
         <button class="btn-cek" style="width:100%;min-height:52px;font-size:16px;font-weight:800" onclick="buruhSimpan()">💾 Simpan Upah</button>
-        <button class="btn-cek" style="width:100%;min-height:52px;font-size:16px;font-weight:800;margin-top:8px" onclick="buruhSalin()">📋 Salin Rincian (buat WA)</button>
+        <button class="btn-cek" style="width:100%;min-height:52px;font-size:16px;font-weight:800;margin-top:8px" onclick="buruhKirimWA()">💬 Kirim WA</button>
         <button class="btn-cek" style="width:100%;min-height:46px;margin-top:8px" onclick="buruhReset()">↺ Kosongkan Keranjang</button>
         <h4 style="margin-top:18px">Riwayat Upah</h4>
         <div id="buruhRiwayat"></div>
@@ -18835,7 +18836,7 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
 </script>
 <script>
 (function(){
-  var keranjang=[]; /* {nama,satuan,qty,upah,grup} grup = nomor nota / 'Katalog' */
+  var keranjang=[]; var editId=null; /* {nama,satuan,qty,upah,grup} grup = nomor nota / 'Katalog' */
   function rp(n){ return Math.round(Number(n)||0).toLocaleString('id-ID'); }
   function escB(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
   function upahMap(){ try{ return JSON.parse(localStorage.getItem('tb_buruh_upah')||'{}'); }catch(e){ return {}; } }
@@ -18920,6 +18921,19 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
     baris.push('','Total Upah: Rp '+rp(keranjang.reduce(function(a,k){return a+k.qty*k.upah;},0)));
     return baris.join('\n');
   }
+  window.buruhEditRiwayat=function(id){
+    var riw=[]; try{ riw=JSON.parse(localStorage.getItem('tb_buruh_riwayat')||'[]'); }catch(e){}
+    var r=riw.find(function(x){ return x.id===id; }); if(!r) return;
+    keranjang=JSON.parse(JSON.stringify(r.items||[])); editId=id;
+    document.getElementById('buruhNama').value=r.nama||'';
+    buruhKeranjang();
+    document.getElementById('tabBuruh').scrollIntoView({behavior:'smooth'});
+    alert('Riwayat upah '+r.nama+' dimuat ke keranjang. Ubah seperlunya, lalu tap Simpan Upah.');
+  };
+  window.buruhKirimWA=function(){
+    if(!keranjang.length){ alert('Keranjangnya masih kosong.'); return; }
+    window.open('https://wa.me/?text='+encodeURIComponent(teksRincian()),'_blank');
+  };
   window.buruhSalin=function(){
     if(!keranjang.length){ alert('Keranjangnya masih kosong.'); return; }
     var teks=teksRincian();
@@ -18931,7 +18945,8 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
     var nama=(document.getElementById('buruhNama').value||'').trim()||'Buruh';
     var total=keranjang.reduce(function(a,k){return a+k.qty*k.upah;},0);
     var riw=[]; try{ riw=JSON.parse(localStorage.getItem('tb_buruh_riwayat')||'[]'); }catch(e){}
-    riw.unshift({id:Date.now(),nama:nama,tanggal:new Date().toLocaleString('id-ID'),items:JSON.parse(JSON.stringify(keranjang)),total:total});
+    if(editId){ var ix=riw.findIndex(function(x){return x.id===editId;}); if(ix>=0){ riw[ix]={id:editId,nama:nama,tanggal:riw[ix].tanggal,items:JSON.parse(JSON.stringify(keranjang)),total:total}; } editId=null; }
+    else riw.unshift({id:Date.now(),nama:nama,tanggal:new Date().toLocaleString('id-ID'),items:JSON.parse(JSON.stringify(keranjang)),total:total});
     try{ localStorage.setItem('tb_buruh_riwayat', JSON.stringify(riw.slice(0,200))); }catch(e){}
     keranjang=[]; buruhKeranjang(); buruhRiwayatRender();
     alert('Upah '+nama+' Rp '+rp(total)+' tersimpan di Riwayat Upah.');
@@ -18960,6 +18975,7 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
     box.innerHTML=riw.length?riw.slice(0,30).map(function(r){
       return '<div style="border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px;margin:8px 0"><b>'+escB(r.nama)+'</b> · '+escB(r.tanggal)+'<br>Total: <b>Rp '+rp(r.total)+'</b> ('+(r.items||[]).length+' barang)'
       +'<div style="display:flex;gap:6px;margin-top:8px"><button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="buruhCekRincian('+r.id+')">🔍 Cek Rincian</button>'
+      +'<button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="buruhEditRiwayat('+r.id+')">✏️ Edit</button>'
       +'<button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="buruhHapusRiwayat('+r.id+')">🗑 Hapus</button></div>'
       +'<div id="buruh-rincian-'+r.id+'" style="display:none;margin-top:8px"></div></div>';
     }).join(''):'<p style="opacity:.8">Belum ada upah tersimpan.</p>';
