@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-40: perbaiki NaN jumlah barang modal print (pengaman angka + fallback nota utuh bila barang tidak terdeteksi). Versi sebelumnya index-39. -->
 <!-- index-39: jumlah barang per halaman print bisa ditentukan di modal potong kertas (stepper), tanpa teks halaman di hasil print. Versi sebelumnya index-38. -->
 <!-- index-38: modal potong kertas ada pilihan cetak semua sisa halaman sekaligus; hasil print tanpa teks Lanjutan-Halaman. Versi sebelumnya index-37. -->
 <!-- index-37: impor nota yang sudah ada kini memperbarui status/sisa/riwayat pembayaran (INV-0079 tampil LUNAS padahal sisa Rp798.000). Versi sebelumnya index-36. -->
@@ -16316,6 +16317,7 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
         var _kop = (($('namaToko') ? $('namaToko').value : '') || 'TOKO');
         var _pos = 0;
         var kirimBerikut = function(jml, pertama) {
+          jml = parseInt(jml, 10); if (!isFinite(jml) || jml < 1) jml = 5;
           jml = Math.max(1, Math.min(jml, _chunks.length - _pos));
           var lines = pertama ? _head.slice() : [{ t: _kop, c: true, b: true }, { t: rep('-', kolom()) }];
           for (var i = 0; i < jml; i++) lines = lines.concat(_chunks[_pos + i]);
@@ -16353,7 +16355,8 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
             ov.querySelector('[data-batal]').onclick = function(){ ov.remove(); say('Cetak sisa barang dibatalkan. ' + _pos + ' barang sudah tercetak.'); };
           });
         };
-        kirimBerikut(Math.min(5, _chunks.length || 1), true).catch(function (e) {
+        if (!_chunks.length) { btKirim(escpos(itemsNota.filter(function(it){ return !it.itemStart && !it.itemEnd; }))).then(function(){ say('✓ Nota dikirim ke printer'); }).catch(function(e){ say('Printer Bluetooth gagal: ' + btErr(e)); }); return; }
+        kirimBerikut(Math.min(5, _chunks.length), true).catch(function (e) {
           if (e && e.batal) { say('Pemilihan printer dibatalkan'); try { if (window.auditCatat) auditCatat('transaksi', 'Cetak dibatalkan', 'Pemilihan printer Bluetooth dibatalkan' + (window.__mhCetakTerakhir ? ' · ' + noNota(window.__mhCetakTerakhir) : '')); } catch (x) {} return; }
           say('Printer Bluetooth gagal: ' + btErr(e) + ' Memakai cetak biasa.');
           pa.style.display = 'block'; try { origPrint(); } finally { pa.style.display = 'none'; }
