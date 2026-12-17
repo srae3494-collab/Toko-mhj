@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-52: menu Buruh dan teks WA upah dirapikan lebih bagus. Versi sebelumnya index-51. -->
 <!-- index-51: impor riwayat upah buruh dari link. Versi sebelumnya index-50. -->
 <!-- index-50: riwayat upah buruh bisa diedit, tombol salin diganti Kirim WA. Versi sebelumnya index-49. -->
 <!-- index-49: menu Buruh dirapikan: baris ringkas, subtotal per nota, total menempel di bawah. Versi sebelumnya index-48. -->
@@ -18917,20 +18918,21 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
   window.buruhReset=function(){ keranjang=[]; buruhKeranjang(); };
   function teksRincian(){
     var nama=(document.getElementById('buruhNama').value||'').trim();
-    var baris=['Upah Buruh'+(nama?' — '+nama:''),''];
-    var gT=null; keranjang.forEach(function(k){ if(!k.qty) return; if(k.grup!==gT){ gT=k.grup; baris.push('',gT||'Katalog'); } baris.push(k.nama+' — '+k.qty+(k.satuan?' '+k.satuan:'')+' x Rp '+rp(k.upah)+' = Rp '+rp(k.qty*k.upah)); });
-    baris.push('','Total Upah: Rp '+rp(keranjang.reduce(function(a,k){return a+k.qty*k.upah;},0)));
+    var tgl=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+    var baris=['👷 *UPAH BURUH*','━━━━━━━━━━━━━━'];
+    if(nama) baris.push('Nama: *'+nama+'*');
+    baris.push('Tanggal: '+tgl,'');
+    var gT=null, sub=0;
+    keranjang.forEach(function(k){
+      if(!k.qty) return;
+      if(k.grup!==gT){ if(gT!==null) baris.push('Subtotal: *Rp '+rp(sub)+'*',''); gT=k.grup; sub=0; baris.push('🧾 *'+(gT||'Katalog')+'*'); }
+      sub+=k.qty*k.upah;
+      baris.push('• '+k.nama+' — '+k.qty+(k.satuan?' '+k.satuan:'')+' x Rp '+rp(k.upah)+' = Rp '+rp(k.qty*k.upah));
+    });
+    if(gT!==null) baris.push('Subtotal: *Rp '+rp(sub)+'*');
+    baris.push('','━━━━━━━━━━━━━━','💰 *TOTAL UPAH: Rp '+rp(keranjang.reduce(function(a,k){return a+k.qty*k.upah;},0))+'*','','Terima kasih 🙏');
     return baris.join('\n');
   }
-  window.buruhEditRiwayat=function(id){
-    var riw=[]; try{ riw=JSON.parse(localStorage.getItem('tb_buruh_riwayat')||'[]'); }catch(e){}
-    var r=riw.find(function(x){ return x.id===id; }); if(!r) return;
-    keranjang=JSON.parse(JSON.stringify(r.items||[])); editId=id;
-    document.getElementById('buruhNama').value=r.nama||'';
-    buruhKeranjang();
-    document.getElementById('tabBuruh').scrollIntoView({behavior:'smooth'});
-    alert('Riwayat upah '+r.nama+' dimuat ke keranjang. Ubah seperlunya, lalu tap Simpan Upah.');
-  };
   window.buruhKirimWA=function(){
     if(!keranjang.length){ alert('Keranjangnya masih kosong.'); return; }
     window.open('https://wa.me/?text='+encodeURIComponent(teksRincian()),'_blank');
