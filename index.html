@@ -11,7 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
-<!-- index-56: rombak tampilan menu Buruh ringkas seperti daftar nota. Versi sebelumnya index-55. -->
+<!-- index-57: tampilan menu Buruh diperbaiki ringkas rapi (rombak grid dibatalkan). Versi sebelumnya index-56. -->
 <!-- index-55: menu Buruh dikecilkan semua font teks kolom tombol. Versi sebelumnya index-54. -->
 <!-- index-54: menu Buruh dikecilkan, sebelumnya kegedean. Versi sebelumnya index-53. -->
 <!-- index-53: menu Buruh di web dirapikan teks dan kolomnya. Versi sebelumnya index-52. -->
@@ -5819,16 +5819,14 @@ html body .nf-lunas {
 #tabBuruh .total{font-size:15px!important;padding:8px!important}
 </style>
 <style>
-#tabBuruh{font-size:13px;padding:10px}
+#tabBuruh{font-size:13px}
 #tabBuruh h4{font-size:15px!important;margin:12px 0 6px!important}
-#tabBuruh .form-group{margin-bottom:8px!important}
-#tabBuruh .form-group label{font-size:11px!important;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.8;margin-bottom:4px!important}
-#tabBuruh input,#tabBuruh select{min-height:38px!important;padding:7px 10px!important;font-size:14px!important;border-radius:10px!important;width:100%;box-sizing:border-box}
-#tabBuruh .buruh-row{display:grid;grid-template-columns:1fr 64px 84px 34px;gap:6px;align-items:center;padding:7px 8px!important;margin:4px 0!important;border:1px solid rgba(212,166,42,.35);border-radius:10px}
-#tabBuruh .buruh-row label{font-size:9px!important;text-transform:uppercase;opacity:.75}
-#tabBuruh .buruh-row input{min-height:34px!important;font-size:13px!important;text-align:center;padding:4px!important}
-#tabBuruh .btn-cek{min-height:40px!important;font-size:13px!important;border-radius:10px!important}
-#tabBuruh .total{font-size:16px!important;padding:10px!important;border-radius:10px}
+#tabBuruh input,#tabBuruh select{min-height:38px!important;padding:7px 10px!important;font-size:14px!important;border-radius:10px!important}
+#tabBuruh .buruh-row{padding:8px 10px!important;margin:6px 0!important;border-radius:10px!important}
+#tabBuruh .buruh-row label{font-size:10px!important}
+#tabBuruh .buruh-row input{min-height:36px!important;font-size:13px!important}
+#tabBuruh .btn-cek{min-height:42px!important;font-size:13px!important;border-radius:10px!important}
+#tabBuruh .total{font-size:16px!important;padding:10px!important}
 </style>
     <div id="tabBuruh" class="tab-content">
         <h4>👷 Upah Buruh</h4>
