@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-38: modal potong kertas ada pilihan cetak semua sisa halaman sekaligus; hasil print tanpa teks Lanjutan-Halaman. Versi sebelumnya index-37. -->
 <!-- index-37: impor nota yang sudah ada kini memperbarui status/sisa/riwayat pembayaran (INV-0079 tampil LUNAS padahal sisa Rp798.000). Versi sebelumnya index-36. -->
 <!-- index-36: perbaiki impor nota dari link (#impor=) yang di index-35 tersisip di dalam template tes printer sehingga tidak jalan; kini script impor berdiri sendiri di akhir body, menunggu PIN dibuka, nota masuk Riwayat beserta riwayat pembayaran tanpa mengurangi stok, lalu print bila ?cetak=1. Rincian bayar di print kini menyertakan tanggal. Versi sebelumnya index-35. -->
 <!-- index-34: aplikasi lebih ringan (animasi denyut dekoratif dimatikan, render Riwayat/daftar barang sekali jalan, render tab lain ditunda sampai santai/dibuka, katalog online tidak dikirim ulang tiap fokus, sinkron nota di-throttle), tombol Tandai Lunas diperbagus (baris penuh, ikon centang, sisa kekurangan), modal potong kertas diperbagus (langkah jelas, garis potong, tombol Cetak Halaman Berikutnya + batal). Versi sebelumnya index-33. -->
@@ -16264,7 +16265,6 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
               var hal = batasLembar[itemKe];
               out.push({ pageBreak: true });
               out.push({ t: kopRingkas, c: true, b: true });
-              out.push({ t: 'Lanjutan - Halaman ' + hal + '/' + totalLembar, c: true, b: true });
               out.push({ t: rep('-', w) });
             }
             itemKe++;
@@ -16331,11 +16331,21 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
               '<p style="margin:0 0 4px;font-size:16.5px;font-weight:700;line-height:1.45">1. Potong kertas nota halaman ' + (idx+1) + ' dulu</p>' +
               '<p style="margin:0 0 18px;font-size:14.5px;line-height:1.5;color:#d8c9a3">2. Sesudah terpotong, tekan tombol di bawah untuk mencetak halaman ' + (idx+2) + '.</p>' +
               '<button type="button" data-lanjut="1" style="width:100%;min-height:56px;border:1px solid rgba(255,240,200,.8);border-radius:16px;background:linear-gradient(135deg,#f7e08a,#d4a62a 55%,#b8860b);color:#241a05;font:inherit;font-size:16.5px;font-weight:900;letter-spacing:.01em;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 10px 24px rgba(212,166,42,.35)">🖨️ Cetak Halaman ' + (idx+2) + ' dari ' + segmen.length + '</button>' +
+              (segmen.length - idx > 2 ? '<button type="button" data-semua="1" style="width:100%;min-height:52px;margin-top:10px;border:1px solid rgba(52,211,153,.7);border-radius:16px;background:rgba(6,78,59,.55);color:#a7f3d0;font:inherit;font-size:15.5px;font-weight:900;cursor:pointer">🖨️ Cetak Semua Sisa (' + (segmen.length - idx - 1) + ' halaman) Sekaligus</button>' : '') +
               '<button type="button" data-batal="1" style="width:100%;min-height:46px;margin-top:10px;border:1px solid rgba(255,255,255,.22);border-radius:14px;background:rgba(255,255,255,.06);color:#e8dcc0;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer">Batalkan sisa halaman</button>' +
               '</div>';
             document.body.appendChild(ov);
             var _btnLanjut = ov.querySelector('[data-lanjut]'); if (_btnLanjut) _btnLanjut.focus();
             ov.querySelector('[data-lanjut]').onclick = function(){ this.disabled = true; this.textContent = 'Mencetak halaman ' + (idx+2) + '…'; ov.remove(); kirimSegmen(idx+1).catch(function(e){ say('Printer Bluetooth gagal: ' + btErr(e)); }); };
+            var _btnSemua = ov.querySelector('[data-semua]');
+            if (_btnSemua) _btnSemua.onclick = function(){
+              this.disabled = true; this.textContent = 'Mencetak semua sisa halaman…'; ov.remove();
+              var urut = function(j){
+                if (j >= segmen.length) { say('✓ Semua halaman nota dikirim ke printer'); return; }
+                btKirim(escpos(segmen[j])).then(function(){ urut(j+1); }).catch(function(e){ say('Printer Bluetooth gagal: ' + btErr(e)); });
+              };
+              urut(idx+1);
+            };
             ov.querySelector('[data-batal]').onclick = function(){ ov.remove(); say('Cetak halaman berikutnya dibatalkan. Nota halaman ' + (idx+1) + ' sudah tercetak.'); };
           });
         };
