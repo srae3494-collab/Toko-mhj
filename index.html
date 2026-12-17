@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-48: keranjang upah buruh barang dipisah per nota (grup per nota). Versi sebelumnya index-47. -->
 <!-- index-47: riwayat upah buruh ada tombol cek rincian dan hapus. Versi sebelumnya index-46. -->
 <!-- index-46: menu Buruh sistem keranjang seperti Buat Nota: tambah barang dari katalog dan banyak nota, qty/upah rupiah bisa diubah, simpan riwayat upah. Versi sebelumnya index-45. -->
 <!-- index-45: menu Buruh upah rupiah per barang (bukan persen), bisa ambil barang langsung dari nota riwayat. Versi sebelumnya index-44. -->
@@ -18833,16 +18834,17 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
 </script>
 <script>
 (function(){
-  var keranjang=[]; /* {nama,satuan,qty,upah} */
+  var keranjang=[]; /* {nama,satuan,qty,upah,grup} grup = nomor nota / 'Katalog' */
   function rp(n){ return Math.round(Number(n)||0).toLocaleString('id-ID'); }
   function escB(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
   function upahMap(){ try{ return JSON.parse(localStorage.getItem('tb_buruh_upah')||'{}'); }catch(e){ return {}; } }
   function simpanUpahMap(m){ try{ localStorage.setItem('tb_buruh_upah', JSON.stringify(m)); }catch(e){} }
-  function tambah(nama,satuan,qty){
+  function tambah(nama,satuan,qty,grup){
     qty=parseFloat(qty)||0; if(!nama||!qty) return;
-    var ada=keranjang.find(function(k){ return k.nama===nama; });
+    grup=grup||'Katalog';
+    var ada=keranjang.find(function(k){ return k.nama===nama && k.grup===grup; });
     if(ada){ ada.qty+=qty; }
-    else { var um=upahMap(); keranjang.push({nama:nama,satuan:satuan||'',qty:qty,upah:um[nama]!=null?parseFloat(um[nama])||0:0}); }
+    else { var um=upahMap(); keranjang.push({nama:nama,satuan:satuan||'',qty:qty,upah:um[nama]!=null?parseFloat(um[nama])||0:0,grup:grup}); }
   }
   window.buruhRender=function(){
     var sel=document.getElementById('buruhNota');
@@ -18869,22 +18871,28 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
     var sel=document.getElementById('buruhNota'); if(!sel.value){ alert('Pilih notanya dulu ya.'); return; }
     var t=(typeof riwayatTransaksi!=='undefined'?riwayatTransaksi:[]).find(function(x){ return String(x.id)===String(sel.value); });
     if(!t) return;
-    (t.items||[]).forEach(function(i){ tambah(i.nama,i.satuan,i.qty); });
+    var grupNota='Nota '+((typeof noNota==='function'?noNota(t):t.no)||'')+(t.pemesan?' · '+t.pemesan:'');
+    (t.items||[]).forEach(function(i){ tambah(i.nama,i.satuan,i.qty,grupNota); });
     buruhKeranjang();
     alert('Barang dari nota '+((typeof noNota==='function'?noNota(t):t.no)||'')+' masuk keranjang. Bisa tambah nota lain lagi.');
   };
   window.buruhKeranjang=function(){
     var box=document.getElementById('buruhList'); if(!box) return;
     if(!keranjang.length){ box.innerHTML='<p style="opacity:.8">Keranjang kosong. Tambah dari nota atau katalog di atas.</p>'; }
-    else box.innerHTML=keranjang.map(function(k,idx){
-      return '<div class="buruh-row" style="border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px;margin:8px 0">'
+    else {
+      var grupTerakhir=null;
+      box.innerHTML=keranjang.map(function(k,idx){
+        var kepala='';
+        if(k.grup!==grupTerakhir){ grupTerakhir=k.grup; kepala='<div style="font-weight:800;margin:14px 0 4px">🧾 '+escB(k.grup||'Katalog')+'</div>'; }
+        return kepala+'<div class="buruh-row" style="border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px;margin:8px 0">'
         +'<b>'+escB(k.nama)+'</b>'+(k.satuan?' <span style="opacity:.75">/ '+escB(k.satuan)+'</span>':'')
         +'<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:end">'
         +'<label style="flex:1;min-width:90px">Jumlah<input type="number" inputmode="decimal" value="'+k.qty+'" style="width:100%" oninput="buruhUbah('+idx+',\'qty\',this.value)"></label>'
         +'<label style="flex:1.4;min-width:130px">Upah per barang (Rp)<input type="number" inputmode="numeric" value="'+(k.upah||'')+'" placeholder="0" style="width:100%" oninput="buruhUbah('+idx+',\'upah\',this.value)"></label>'
         +'<button class="btn-cek" style="min-height:44px" onclick="buruhHapus('+idx+')">🗑</button></div>'
         +'<div style="margin-top:6px">Upah: <b>Rp '+rp(k.qty*k.upah)+'</b></div></div>';
-    }).join('');
+      }).join('');
+    }
     var total=keranjang.reduce(function(a,k){ return a+k.qty*k.upah; },0);
     var t=document.getElementById('buruhTotal'); if(t) t.textContent=rp(total);
     return total;
@@ -18907,7 +18915,7 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
   function teksRincian(){
     var nama=(document.getElementById('buruhNama').value||'').trim();
     var baris=['Upah Buruh'+(nama?' — '+nama:''),''];
-    keranjang.forEach(function(k){ if(k.qty) baris.push(k.nama+' — '+k.qty+(k.satuan?' '+k.satuan:'')+' x Rp '+rp(k.upah)+' = Rp '+rp(k.qty*k.upah)); });
+    var gT=null; keranjang.forEach(function(k){ if(!k.qty) return; if(k.grup!==gT){ gT=k.grup; baris.push('',gT||'Katalog'); } baris.push(k.nama+' — '+k.qty+(k.satuan?' '+k.satuan:'')+' x Rp '+rp(k.upah)+' = Rp '+rp(k.qty*k.upah)); });
     baris.push('','Total Upah: Rp '+rp(keranjang.reduce(function(a,k){return a+k.qty*k.upah;},0)));
     return baris.join('\n');
   }
@@ -18932,8 +18940,9 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
     var r=riw.find(function(x){ return x.id===id; }); if(!r) return;
     var box=document.getElementById('buruh-rincian-'+id); if(!box) return;
     if(box.style.display!=='none'){ box.style.display='none'; return; }
-    box.innerHTML=(r.items||[]).map(function(k){
-      return '<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dotted rgba(128,128,128,.4)"><span>'+escB(k.nama)+' — '+k.qty+(k.satuan?' '+escB(k.satuan):'')+' x Rp '+rp(k.upah)+'</span><b>Rp '+rp(k.qty*k.upah)+'</b></div>';
+    var gT=null; box.innerHTML=(r.items||[]).map(function(k){
+      var kepala=''; if(k.grup&&k.grup!==gT){ gT=k.grup; kepala='<div style="font-weight:800;margin-top:8px">🧾 '+escB(k.grup)+'</div>'; }
+      return kepala+'<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dotted rgba(128,128,128,.4)"><span>'+escB(k.nama)+' — '+k.qty+(k.satuan?' '+escB(k.satuan):'')+' x Rp '+rp(k.upah)+'</span><b>Rp '+rp(k.qty*k.upah)+'</b></div>';
     }).join('')+'<div style="display:flex;justify-content:space-between;padding:6px 0"><b>Total Upah</b><b>Rp '+rp(r.total)+'</b></div>';
     box.style.display='block';
   };
