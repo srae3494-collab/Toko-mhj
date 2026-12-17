@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-49: menu Buruh dirapikan: baris ringkas, subtotal per nota, total menempel di bawah. Versi sebelumnya index-48. -->
 <!-- index-48: keranjang upah buruh barang dipisah per nota (grup per nota). Versi sebelumnya index-47. -->
 <!-- index-47: riwayat upah buruh ada tombol cek rincian dan hapus. Versi sebelumnya index-46. -->
 <!-- index-46: menu Buruh sistem keranjang seperti Buat Nota: tambah barang dari katalog dan banyak nota, qty/upah rupiah bisa diubah, simpan riwayat upah. Versi sebelumnya index-45. -->
@@ -5800,7 +5801,7 @@ html body .nf-lunas {
         <div id="buruhKatalog"></div>
         <h4 style="margin-top:16px">Keranjang Upah</h4>
         <div id="buruhList"></div>
-        <div class="total" style="font-size:20px;font-weight:800;margin:14px 0">Total Upah: Rp <span id="buruhTotal">0</span></div>
+        <div class="total" style="position:sticky;bottom:76px;z-index:5;font-size:20px;font-weight:800;margin:14px 0;padding:12px;border-radius:12px;background:rgba(20,16,8,.92);color:#ffe9ad;text-align:center">Total Upah: Rp <span id="buruhTotal">0</span></div>
         <button class="btn-cek" style="width:100%;min-height:52px;font-size:16px;font-weight:800" onclick="buruhSimpan()">💾 Simpan Upah</button>
         <button class="btn-cek" style="width:100%;min-height:52px;font-size:16px;font-weight:800;margin-top:8px" onclick="buruhSalin()">📋 Salin Rincian (buat WA)</button>
         <button class="btn-cek" style="width:100%;min-height:46px;margin-top:8px" onclick="buruhReset()">↺ Kosongkan Keranjang</button>
@@ -18883,8 +18884,8 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
       var grupTerakhir=null;
       box.innerHTML=keranjang.map(function(k,idx){
         var kepala='';
-        if(k.grup!==grupTerakhir){ grupTerakhir=k.grup; kepala='<div style="font-weight:800;margin:14px 0 4px">🧾 '+escB(k.grup||'Katalog')+'</div>'; }
-        return kepala+'<div class="buruh-row" style="border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px;margin:8px 0">'
+        if(k.grup!==grupTerakhir){ grupTerakhir=k.grup; var subGrup=keranjang.filter(function(x){return x.grup===k.grup;}).reduce(function(a,x){return a+x.qty*x.upah;},0); kepala='<div style="display:flex;justify-content:space-between;font-weight:800;margin:16px 0 6px;padding:8px 10px;border-radius:10px;background:rgba(212,166,42,.16)"><span>🧾 '+escB(k.grup||'Katalog')+'</span><span>Rp '+rp(subGrup)+'</span></div>'; }
+        return kepala+'<div class="buruh-row" style="border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:8px 10px;margin:6px 0">'
         +'<b>'+escB(k.nama)+'</b>'+(k.satuan?' <span style="opacity:.75">/ '+escB(k.satuan)+'</span>':'')
         +'<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:end">'
         +'<label style="flex:1;min-width:90px">Jumlah<input type="number" inputmode="decimal" value="'+k.qty+'" style="width:100%" oninput="buruhUbah('+idx+',\'qty\',this.value)"></label>'
