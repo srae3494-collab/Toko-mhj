@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-51: impor riwayat upah buruh dari link. Versi sebelumnya index-50. -->
 <!-- index-50: riwayat upah buruh bisa diedit, tombol salin diganti Kirim WA. Versi sebelumnya index-49. -->
 <!-- index-49: menu Buruh dirapikan: baris ringkas, subtotal per nota, total menempel di bawah. Versi sebelumnya index-48. -->
 <!-- index-48: keranjang upah buruh barang dipisah per nota (grup per nota). Versi sebelumnya index-47. -->
@@ -18980,6 +18981,21 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
       +'<div id="buruh-rincian-'+r.id+'" style="display:none;margin-top:8px"></div></div>';
     }).join(''):'<p style="opacity:.8">Belum ada upah tersimpan.</p>';
   };
+})();
+</script>
+<script>
+(function(){
+  try{
+    var m=location.hash.match(/#impor-upah=([A-Za-z0-9+/=]+)/); if(!m) return;
+    var data=JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+    var riw=[]; try{ riw=JSON.parse(localStorage.getItem('tb_buruh_riwayat')||'[]'); }catch(e){}
+    if(!riw.some(function(r){ return r.id===data.id; })){ riw.unshift(data); localStorage.setItem('tb_buruh_riwayat', JSON.stringify(riw.slice(0,200))); }
+    var um={}; try{ um=JSON.parse(localStorage.getItem('tb_buruh_upah')||'{}'); }catch(e){}
+    (data.items||[]).forEach(function(k){ um[k.nama]=String(k.upah); });
+    localStorage.setItem('tb_buruh_upah', JSON.stringify(um));
+    history.replaceState(null,'',location.pathname+location.search);
+    setTimeout(function(){ alert('Riwayat upah buruh Rp '+Math.round(data.total).toLocaleString('id-ID')+' sudah masuk. Buka menu Buruh untuk melihatnya.'); },600);
+  }catch(e){}
 })();
 </script>
 </body>
