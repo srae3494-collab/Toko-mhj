@@ -11,8 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
-<!-- index-40: perbaiki NaN jumlah barang modal print (pengaman angka + fallback nota utuh bila barang tidak terdeteksi). Versi sebelumnya index-39. -->
-<!-- index-39: jumlah barang per halaman print bisa ditentukan di modal potong kertas (stepper), tanpa teks halaman di hasil print. Versi sebelumnya index-38. -->
+<!-- index-41: kembali seperti sebelumnya (modal potong per halaman), bedanya jumlah barang per halaman diatur sebelum print. Versi sebelumnya index-40. -->
 <!-- index-38: modal potong kertas ada pilihan cetak semua sisa halaman sekaligus; hasil print tanpa teks Lanjutan-Halaman. Versi sebelumnya index-37. -->
 <!-- index-37: impor nota yang sudah ada kini memperbarui status/sisa/riwayat pembayaran (INV-0079 tampil LUNAS padahal sisa Rp798.000). Versi sebelumnya index-36. -->
 <!-- index-36: perbaiki impor nota dari link (#impor=) yang di index-35 tersisip di dalam template tes printer sehingga tidak jalan; kini script impor berdiri sendiri di akhir body, menunggu PIN dibuka, nota masuk Riwayat beserta riwayat pembayaran tanpa mengurangi stok, lalu print bila ?cetak=1. Rincian bayar di print kini menyertakan tanggal. Versi sebelumnya index-35. -->
@@ -16221,7 +16220,7 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
   function domLines(root, w) {
     var out = [];
     var totalItem = root.querySelectorAll ? root.querySelectorAll('.p-item').length : 0;
-    var perLembar = 5, totalLembar = Math.max(1, Math.ceil(totalItem / perLembar)), itemKe = 0;
+    var perLembar = Math.max(1, parseInt(localStorage.getItem('tb_barang_per_halaman') || '5', 10) || 5), totalLembar = Math.max(1, Math.ceil(totalItem / perLembar)), itemKe = 0;
     var batasLembar = {}; (function(){ var dasar = Math.floor(totalItem / totalLembar), sisa = totalItem % totalLembar, akum = 0;
       for (var li = 0; li < totalLembar - 1; li++) { akum += dasar + (li < sisa ? 1 : 0); batasLembar[akum] = li + 2; } })();
     var kopRingkas = (($('namaToko') ? $('namaToko').value : '') || 'TOKO');
@@ -16261,8 +16260,16 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
           continue;
         }
         if (n.querySelector('div')) {
-          if (cl.contains('p-item')) { out.push({ itemStart: true }); itemKe++; }
-          walk(n); if (cl.contains('p-item')) { out.push(feed(2)); out.push({ itemEnd: true }); } continue;
+          if (cl.contains('p-item')) {
+            if (totalLembar > 1 && batasLembar[itemKe]) {
+              var hal = batasLembar[itemKe];
+              out.push({ pageBreak: true });
+              out.push({ t: kopRingkas, c: true, b: true });
+              out.push({ t: rep('-', w) });
+            }
+            itemKe++;
+          }
+          walk(n); if (cl.contains('p-item')) out.push(feed(2)); continue;
         }
         var t = n.textContent.trim(); if (!t) continue;
         if (n.style.textTransform === 'uppercase') t = t.toUpperCase();
@@ -16303,60 +16310,64 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
   window.print = function () {
     var pa = $('printArea');
     if (btAktif() && pa && pa.style.display === 'block' && !document.body.classList.contains('cetak-label')) {
+      var totalBarang = pa.querySelectorAll ? pa.querySelectorAll('.p-item').length : 0;
+      if (totalBarang > 1 && !window.__mhPerHalamanDipilih) {
+        var per = Math.max(1, Math.min(totalBarang, parseInt(localStorage.getItem('tb_barang_per_halaman') || '5', 10) || 5));
+        var ov0 = document.createElement('div');
+        ov0.style.cssText = 'position:fixed;inset:0;background:rgba(4,4,10,.78);z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px';
+        ov0.innerHTML =
+          '<div style="width:100%;max-width:380px;background:linear-gradient(165deg,#221a10,#14100b 60%,#0d0b08);color:#f7ecd2;border:1px solid rgba(212,166,42,.55);border-radius:24px;padding:24px 22px 20px;text-align:center;font-family:inherit">' +
+          '<div style="font-size:40px;margin-bottom:8px">🖨️</div>' +
+          '<h3 style="margin:0 0 4px;font-size:21px;color:#ffe9ad">Barang per Halaman</h3>' +
+          '<p style="margin:0 0 6px;font-size:14.5px;color:#d8c9a3">Nota ini ' + totalBarang + ' barang. Tentukan berapa barang tiap halaman print.</p>' +
+          '<div style="display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0 16px">' +
+          '<button type="button" data-kurang style="width:54px;height:54px;border-radius:16px;border:1px solid rgba(255,240,200,.5);background:rgba(255,255,255,.07);color:#ffe9ad;font-size:26px;font-weight:900;cursor:pointer">−</button>' +
+          '<div style="min-width:92px"><div data-jml style="font-size:34px;font-weight:900;color:#ffe9ad;line-height:1">' + per + '</div><div style="font-size:12.5px;color:#d8c9a3;margin-top:3px">barang / halaman</div></div>' +
+          '<button type="button" data-tambah style="width:54px;height:54px;border-radius:16px;border:1px solid rgba(255,240,200,.5);background:rgba(255,255,255,.07);color:#ffe9ad;font-size:26px;font-weight:900;cursor:pointer">+</button></div>' +
+          '<button type="button" data-cetak style="width:100%;min-height:56px;border:1px solid rgba(255,240,200,.8);border-radius:16px;background:linear-gradient(135deg,#f7e08a,#d4a62a 55%,#b8860b);color:#241a05;font:inherit;font-size:16.5px;font-weight:900;cursor:pointer">🖨️ Mulai Print</button>' +
+          '<button type="button" data-batal style="width:100%;min-height:46px;margin-top:10px;border:1px solid rgba(255,255,255,.22);border-radius:14px;background:rgba(255,255,255,.06);color:#e8dcc0;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer">Batal</button></div>';
+        document.body.appendChild(ov0);
+        var elJ = ov0.querySelector('[data-jml]');
+        ov0.querySelector('[data-kurang]').onclick = function(){ if (per > 1) { per--; elJ.textContent = per; } };
+        ov0.querySelector('[data-tambah]').onclick = function(){ if (per < totalBarang) { per++; elJ.textContent = per; } };
+        ov0.querySelector('[data-batal]').onclick = function(){ ov0.remove(); pa.style.display = 'none'; };
+        ov0.querySelector('[data-cetak]').onclick = function(){
+          try { localStorage.setItem('tb_barang_per_halaman', String(per)); } catch(e) {}
+          ov0.remove(); window.__mhPerHalamanDipilih = true;
+          try { window.print(); } finally { window.__mhPerHalamanDipilih = false; }
+        };
+        return;
+      }
       var itemsNota = null; try { itemsNota = notaItems(pa); } catch (e) {}
       if (itemsNota) {
-        /* index-39: potong nota per barang; jumlah barang tiap halaman ditentukan user di modal */
-        var _head = [], _chunks = [], _tail = [], _cur = null, _seenItem = false;
-        itemsNota.forEach(function(it){
-          if (it.itemStart) { _seenItem = true; _cur = []; _chunks.push(_cur); return; }
-          if (it.itemEnd) { _cur = null; return; }
-          if (_cur) _cur.push(it);
-          else if (!_seenItem) _head.push(it);
-          else _tail.push(it);
-        });
-        var _kop = (($('namaToko') ? $('namaToko').value : '') || 'TOKO');
-        var _pos = 0;
-        var kirimBerikut = function(jml, pertama) {
-          jml = parseInt(jml, 10); if (!isFinite(jml) || jml < 1) jml = 5;
-          jml = Math.max(1, Math.min(jml, _chunks.length - _pos));
-          var lines = pertama ? _head.slice() : [{ t: _kop, c: true, b: true }, { t: rep('-', kolom()) }];
-          for (var i = 0; i < jml; i++) lines = lines.concat(_chunks[_pos + i]);
-          var terakhir = (_pos + jml >= _chunks.length);
-          if (terakhir) lines = lines.concat(_tail);
-          return btKirim(escpos(lines)).then(function(){
-            _pos += jml;
-            if (_pos >= _chunks.length) { say('✓ Nota dikirim ke printer'); return; }
-            var sisa = _chunks.length - _pos;
-            say('Sudah tercetak ' + _pos + ' barang. Potong kertasnya, tentukan jumlah barang berikutnya.');
+        var segmen = [[]];
+        itemsNota.forEach(function(it){ if (it.pageBreak) segmen.push([]); else segmen[segmen.length-1].push(it); });
+        var kirimSegmen = function(idx) {
+          return btKirim(escpos(segmen[idx])).then(function(){
+            if (idx + 1 >= segmen.length) { say('✓ Nota dikirim ke printer'); return; }
+            say('Halaman ' + (idx+1) + ' dari ' + segmen.length + ' selesai dicetak. Potong kertasnya, lalu tekan tombol cetak halaman berikutnya.');
             var ov = document.createElement('div');
             ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Potong kertas nota');
             ov.style.cssText = 'position:fixed;inset:0;background:rgba(4,4,10,.78);z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px';
-            var awal = Math.min(5, sisa);
+            var _seg = ''; for (var _si = 0; _si < segmen.length; _si++) _seg += '<span style="flex:1;height:6px;border-radius:99px;background:' + (_si <= idx ? 'linear-gradient(90deg,#f5d67b,#d4a62a)' : 'rgba(255,255,255,.16)') + '"></span>';
             ov.innerHTML =
               '<div style="width:100%;max-width:380px;background:linear-gradient(165deg,#221a10,#14100b 60%,#0d0b08);color:#f7ecd2;border:1px solid rgba(212,166,42,.55);border-radius:24px;padding:24px 22px 20px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,235,190,.18);font-family:inherit">' +
               '<div style="width:64px;height:64px;margin:0 auto 12px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;background:radial-gradient(circle at 35% 30%,#f7e08a,#d4a62a 70%);box-shadow:0 8px 22px rgba(212,166,42,.45);color:#241a05">✂️</div>' +
-              '<h3 style="margin:0 0 4px;font-size:21px;line-height:1.25;color:#ffe9ad">Sudah tercetak ' + _pos + ' barang</h3>' +
-              '<p style="margin:0 0 6px;font-size:14.5px;line-height:1.5;color:#d8c9a3">Sisa ' + sisa + ' barang. Potong kertasnya dulu, lalu tentukan berapa barang yang dicetak berikutnya.</p>' +
-              '<div style="display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0 16px">' +
-              '<button type="button" data-kurang="1" style="width:54px;height:54px;border-radius:16px;border:1px solid rgba(255,240,200,.5);background:rgba(255,255,255,.07);color:#ffe9ad;font-size:26px;font-weight:900;cursor:pointer">−</button>' +
-              '<div style="min-width:92px"><div data-jml style="font-size:34px;font-weight:900;color:#ffe9ad;line-height:1">' + awal + '</div><div style="font-size:12.5px;color:#d8c9a3;margin-top:3px">barang</div></div>' +
-              '<button type="button" data-tambah="1" style="width:54px;height:54px;border-radius:16px;border:1px solid rgba(255,240,200,.5);background:rgba(255,255,255,.07);color:#ffe9ad;font-size:26px;font-weight:900;cursor:pointer">+</button>' +
-              '</div>' +
-              '<button type="button" data-lanjut="1" style="width:100%;min-height:56px;border:1px solid rgba(255,240,200,.8);border-radius:16px;background:linear-gradient(135deg,#f7e08a,#d4a62a 55%,#b8860b);color:#241a05;font:inherit;font-size:16.5px;font-weight:900;cursor:pointer">🖨️ Cetak ' + awal + ' Barang Berikutnya</button>' +
-              '<button type="button" data-batal="1" style="width:100%;min-height:46px;margin-top:10px;border:1px solid rgba(255,255,255,.22);border-radius:14px;background:rgba(255,255,255,.06);color:#e8dcc0;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer">Batalkan sisa barang</button>' +
+              '<h3 style="margin:0 0 4px;font-size:21px;line-height:1.25;color:#ffe9ad">Halaman ' + (idx+1) + ' dari ' + segmen.length + ' selesai</h3>' +
+              '<div style="display:flex;gap:6px;margin:14px 2px 16px">' + _seg + '</div>' +
+              '<div style="display:flex;align-items:center;gap:8px;color:#f5d67b;font-size:15px;margin:0 0 6px"><span aria-hidden="true">✂</span><span style="flex:1;border-top:2px dashed rgba(245,214,123,.75)"></span></div>' +
+              '<p style="margin:0 0 4px;font-size:16.5px;font-weight:700;line-height:1.45">1. Potong kertas nota halaman ' + (idx+1) + ' dulu</p>' +
+              '<p style="margin:0 0 18px;font-size:14.5px;line-height:1.5;color:#d8c9a3">2. Sesudah terpotong, tekan tombol di bawah untuk mencetak halaman ' + (idx+2) + '.</p>' +
+              '<button type="button" data-lanjut="1" style="width:100%;min-height:56px;border:1px solid rgba(255,240,200,.8);border-radius:16px;background:linear-gradient(135deg,#f7e08a,#d4a62a 55%,#b8860b);color:#241a05;font:inherit;font-size:16.5px;font-weight:900;letter-spacing:.01em;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 10px 24px rgba(212,166,42,.35)">🖨️ Cetak Halaman ' + (idx+2) + ' dari ' + segmen.length + '</button>' +
+              '<button type="button" data-batal="1" style="width:100%;min-height:46px;margin-top:10px;border:1px solid rgba(255,255,255,.22);border-radius:14px;background:rgba(255,255,255,.06);color:#e8dcc0;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer">Batalkan sisa halaman</button>' +
               '</div>';
             document.body.appendChild(ov);
-            var jml = awal;
-            var elJml = ov.querySelector('[data-jml]'), btnLanjut = ov.querySelector('[data-lanjut]');
-            var segarkan = function(){ elJml.textContent = jml; btnLanjut.textContent = '🖨️ Cetak ' + jml + ' Barang Berikutnya'; };
-            ov.querySelector('[data-kurang]').onclick = function(){ if (jml > 1) { jml--; segarkan(); } };
-            ov.querySelector('[data-tambah]').onclick = function(){ if (jml < sisa) { jml++; segarkan(); } };
-            btnLanjut.onclick = function(){ this.disabled = true; this.textContent = 'Mencetak…'; ov.remove(); kirimBerikut(jml, false).catch(function(e){ say('Printer Bluetooth gagal: ' + btErr(e)); }); };
-            ov.querySelector('[data-batal]').onclick = function(){ ov.remove(); say('Cetak sisa barang dibatalkan. ' + _pos + ' barang sudah tercetak.'); };
+            var _btnLanjut = ov.querySelector('[data-lanjut]'); if (_btnLanjut) _btnLanjut.focus();
+            ov.querySelector('[data-lanjut]').onclick = function(){ this.disabled = true; this.textContent = 'Mencetak halaman ' + (idx+2) + '…'; ov.remove(); kirimSegmen(idx+1).catch(function(e){ say('Printer Bluetooth gagal: ' + btErr(e)); }); };
+            ov.querySelector('[data-batal]').onclick = function(){ ov.remove(); say('Cetak halaman berikutnya dibatalkan. Nota halaman ' + (idx+1) + ' sudah tercetak.'); };
           });
         };
-        if (!_chunks.length) { btKirim(escpos(itemsNota.filter(function(it){ return !it.itemStart && !it.itemEnd; }))).then(function(){ say('✓ Nota dikirim ke printer'); }).catch(function(e){ say('Printer Bluetooth gagal: ' + btErr(e)); }); return; }
-        kirimBerikut(Math.min(5, _chunks.length), true).catch(function (e) {
+        kirimSegmen(0).catch(function (e) {
           if (e && e.batal) { say('Pemilihan printer dibatalkan'); try { if (window.auditCatat) auditCatat('transaksi', 'Cetak dibatalkan', 'Pemilihan printer Bluetooth dibatalkan' + (window.__mhCetakTerakhir ? ' · ' + noNota(window.__mhCetakTerakhir) : '')); } catch (x) {} return; }
           say('Printer Bluetooth gagal: ' + btErr(e) + ' Memakai cetak biasa.');
           pa.style.display = 'block'; try { origPrint(); } finally { pa.style.display = 'none'; }
