@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-60: ikon menu Buruh gaya sama dengan ikon lain. Versi sebelumnya index-59. -->
 <!-- index-59: perbaiki tombol edit riwayat upah, tambah kirim WA per riwayat. Versi sebelumnya index-58. -->
 <!-- index-58: tambah katalog bisa tentukan qty, nama grup katalog bisa diganti. Versi sebelumnya index-57. -->
 <!-- index-57: tampilan menu Buruh diperbaiki ringkas rapi (rombak grid dibatalkan). Versi sebelumnya index-56. -->
@@ -5400,7 +5401,7 @@ html body .nf-lunas {
         <button class="btn-tab" onclick="switchTab('tabCatatan', event)"><span class="ic"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span><span>Catatan</span></button>
         <button class="btn-tab" onclick="switchTab('tabPengaturan', event)"><span class="ic"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2 2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/></svg></span><span>Toko</span></button>
         <button class="btn-tab" onclick="switchTab('tabLaporan', event)"><span class="ic"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg></span><span>Laporan</span></button>
-        <button class="btn-tab" onclick="switchTab('tabBuruh', event); if(window.buruhRender) buruhRender();"><span class="ic">👷</span><span>Buruh</span></button>
+        <button class="btn-tab" onclick="switchTab('tabBuruh', event); if(window.buruhRender) buruhRender();"><span class="ic"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-2a8 8 0 0 1 6-7.7V4h4v2.3A8 8 0 0 1 20 14v2"/><path d="M2 16h20v2a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/><path d="M10 6v4M14 6v4"/></svg></span><span>Buruh</span></button>
         <button class="btn-tab" onclick="switchTab('tabArsipNota', event)"><span class="ic"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="m8 12 3 3 5-6"/></svg></span><span>Arsip Nota</span></button>
     </div>
     <!-- TAB POTONG STOK: kurangi stok tanpa nota -->
