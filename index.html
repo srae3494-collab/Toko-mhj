@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-37: impor nota yang sudah ada kini memperbarui status/sisa/riwayat pembayaran (INV-0079 tampil LUNAS padahal sisa Rp798.000). Versi sebelumnya index-36. -->
 <!-- index-36: perbaiki impor nota dari link (#impor=) yang di index-35 tersisip di dalam template tes printer sehingga tidak jalan; kini script impor berdiri sendiri di akhir body, menunggu PIN dibuka, nota masuk Riwayat beserta riwayat pembayaran tanpa mengurangi stok, lalu print bila ?cetak=1. Rincian bayar di print kini menyertakan tanggal. Versi sebelumnya index-35. -->
 <!-- index-34: aplikasi lebih ringan (animasi denyut dekoratif dimatikan, render Riwayat/daftar barang sekali jalan, render tab lain ditunda sampai santai/dibuka, katalog online tidak dikirim ulang tiap fokus, sinkron nota di-throttle), tombol Tandai Lunas diperbagus (baris penuh, ikon centang, sisa kekurangan), modal potong kertas diperbagus (langkah jelas, garis potong, tombol Cetak Halaman Berikutnya + batal). Versi sebelumnya index-33. -->
 <!-- index-33: masa simpan nota online mengikuti status (belum lunas tanpa kedaluwarsa walau lewat 6 bulan, lunas hilang 6 bulan sejak nota dibuat, lunas sesudah lewat 6 bulan hilang 7 hari sejak lunas); sinkron 60 nota terbaru + semua nota belum lunas. Versi sebelumnya index-32. -->
@@ -18748,7 +18749,16 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
       history.replaceState(null,'',location.pathname+location.search);
       var ada = riwayatTransaksi.find(function(t){ return t && t.no === trx.no; });
       if (ada) {
-        alert('Nota ' + trx.no + ' sudah ada di aplikasi.');
+        /* index-37: nota sudah ada -> perbarui status, sisa, bayar & riwayat pembayaran */
+        if (!confirm('Nota ' + trx.no + ' sudah ada. Perbarui jadi ' + trx.status + ', sisa Rp ' + Number(trx.kekurangan||0).toLocaleString('id-ID') + ', beserta ' + trx.pembayaran.length + ' riwayat pembayaran?')) return;
+        ada.items = trx.items; ada.subtotal = trx.subtotal; ada.diskon = trx.diskon || 0;
+        ada.total = trx.total; ada.bayar = trx.bayar; ada.metode = trx.metode;
+        ada.status = trx.status; ada.kekurangan = trx.kekurangan; ada.pembayaran = trx.pembayaran;
+        ada.pemesan = trx.pemesan; ada.tanggal = trx.tanggal; ada.dp = false;
+        save('tb_riwayat', riwayatTransaksi);
+        try { if (typeof kirimNotaOnline === 'function') kirimNotaOnline(ada, true); } catch(e) {}
+        try { renderRiwayat(); } catch(e) {}
+        alert('Nota ' + trx.no + ' sudah diperbarui: ' + ada.status + ', sisa Rp ' + Number(ada.kekurangan||0).toLocaleString('id-ID') + '.');
         if (/[?&]cetak=1/.test(location.search) && typeof cetakUlangNota === 'function') setTimeout(function(){ cetakUlangNota(ada.id); }, 600);
         return;
       }
