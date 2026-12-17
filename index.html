@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-47: riwayat upah buruh ada tombol cek rincian dan hapus. Versi sebelumnya index-46. -->
 <!-- index-46: menu Buruh sistem keranjang seperti Buat Nota: tambah barang dari katalog dan banyak nota, qty/upah rupiah bisa diubah, simpan riwayat upah. Versi sebelumnya index-45. -->
 <!-- index-45: menu Buruh upah rupiah per barang (bukan persen), bisa ambil barang langsung dari nota riwayat. Versi sebelumnya index-44. -->
 <!-- index-44: menu khusus Buruh, hitung persenan upah per barang (harga bisa ditentukan sendiri, persen tersimpan per barang), barang dari katalog/master yang sama. Versi sebelumnya index-43. -->
@@ -18926,11 +18927,31 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
     keranjang=[]; buruhKeranjang(); buruhRiwayatRender();
     alert('Upah '+nama+' Rp '+rp(total)+' tersimpan di Riwayat Upah.');
   };
+  window.buruhCekRincian=function(id){
+    var riw=[]; try{ riw=JSON.parse(localStorage.getItem('tb_buruh_riwayat')||'[]'); }catch(e){}
+    var r=riw.find(function(x){ return x.id===id; }); if(!r) return;
+    var box=document.getElementById('buruh-rincian-'+id); if(!box) return;
+    if(box.style.display!=='none'){ box.style.display='none'; return; }
+    box.innerHTML=(r.items||[]).map(function(k){
+      return '<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dotted rgba(128,128,128,.4)"><span>'+escB(k.nama)+' — '+k.qty+(k.satuan?' '+escB(k.satuan):'')+' x Rp '+rp(k.upah)+'</span><b>Rp '+rp(k.qty*k.upah)+'</b></div>';
+    }).join('')+'<div style="display:flex;justify-content:space-between;padding:6px 0"><b>Total Upah</b><b>Rp '+rp(r.total)+'</b></div>';
+    box.style.display='block';
+  };
+  window.buruhHapusRiwayat=function(id){
+    if(!confirm('Hapus riwayat upah ini?')) return;
+    var riw=[]; try{ riw=JSON.parse(localStorage.getItem('tb_buruh_riwayat')||'[]'); }catch(e){}
+    riw=riw.filter(function(x){ return x.id!==id; });
+    try{ localStorage.setItem('tb_buruh_riwayat', JSON.stringify(riw)); }catch(e){}
+    buruhRiwayatRender();
+  };
   window.buruhRiwayatRender=function(){
     var box=document.getElementById('buruhRiwayat'); if(!box) return;
     var riw=[]; try{ riw=JSON.parse(localStorage.getItem('tb_buruh_riwayat')||'[]'); }catch(e){}
     box.innerHTML=riw.length?riw.slice(0,30).map(function(r){
-      return '<div style="border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px;margin:8px 0"><b>'+escB(r.nama)+'</b> · '+escB(r.tanggal)+'<br>Total: <b>Rp '+rp(r.total)+'</b> ('+(r.items||[]).length+' barang)</div>';
+      return '<div style="border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px;margin:8px 0"><b>'+escB(r.nama)+'</b> · '+escB(r.tanggal)+'<br>Total: <b>Rp '+rp(r.total)+'</b> ('+(r.items||[]).length+' barang)'
+      +'<div style="display:flex;gap:6px;margin-top:8px"><button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="buruhCekRincian('+r.id+')">🔍 Cek Rincian</button>'
+      +'<button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="buruhHapusRiwayat('+r.id+')">🗑 Hapus</button></div>'
+      +'<div id="buruh-rincian-'+r.id+'" style="display:none;margin-top:8px"></div></div>';
     }).join(''):'<p style="opacity:.8">Belum ada upah tersimpan.</p>';
   };
 })();
