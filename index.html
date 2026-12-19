@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-62: panel Stok menipis & daftar belanja otomatis dipindah dari tab Barang ke tab Laporan. Versi sebelumnya index-61. -->
 <!-- index-61: Riwayat Upah & keranjang upah buruh bisa print thermal (Bluetooth/browser), teks dibungkus rapi 32/48 kolom tidak kepotong. Versi sebelumnya index-60. -->
 <!-- index-60: ikon menu Buruh gaya sama dengan ikon lain. Versi sebelumnya index-59. -->
 <!-- index-59: perbaiki tombol edit riwayat upah, tambah kirim WA per riwayat. Versi sebelumnya index-58. -->
@@ -18799,15 +18800,14 @@ function pasang(){
  if(act&&!$('f9BtnWa')){var wb=document.createElement('button');wb.type='button';wb.id='f9BtnWa';wb.className='btn-whatsapp';
   wb.style.cssText='width:100%;min-height:48px;margin:0 0 8px';wb.textContent='💬 Kirim Nota via WA Langsung';
   wb.onclick=window.f9KirimWaNota;act.appendChild(wb)}
- var tabMaster=$('tabMaster');
- if(tabMaster&&!$('f9PanelStok')){var sp=buat('f9PanelStok','<h4>⚠️ Stok menipis &amp; daftar belanja otomatis</h4><p class="hint">Barang di bawah batas minimum muncul di sini beserta saran jumlah beli (2× batas minimum dikurangi stok).</p><div id="f9Stok"></div><div class="f9-row" style="margin-top:8px"><button type="button" class="btn-cek" onclick="f9SalinBelanja()">📋 Salin daftar belanja</button><button type="button" class="btn-wa" onclick="f9WaBelanja()">💬 Kirim daftar via WA</button></div>');
-  tabMaster.insertBefore(sp,tabMaster.firstChild)}
  var tabPiutang=$('tabPiutang');
  if(tabPiutang&&!$('f9PanelTempo')){var tp=buat('f9PanelTempo','<h4>⏰ Pengingat piutang jatuh tempo</h4><p class="hint">Piutang berumur 7 hari atau lebih. Ketuk Ingatkan via WA untuk membuka WhatsApp pembeli berisi sisa piutangnya. Nomor kosong tetap bisa pilih kontak.</p><div id="f9Tempo"></div>');
   tabPiutang.appendChild(tp)}
  var tabLaporan=$('tabLaporan');
  if(tabLaporan&&!$('f9PanelLaba')){var lp=buat('f9PanelLaba','<h4>📈 Laba harian, mingguan &amp; bulanan</h4><p class="hint">Estimasi laba kotor dari harga modal barang, sesudah diskon nota.</p><div id="f9Laba"></div>');
   var detail=$('laporanDetail');if(detail&&detail.parentNode)detail.parentNode.insertBefore(lp,detail);else tabLaporan.appendChild(lp)}
+ if(tabLaporan&&!$('f9PanelStok')){var sp=buat('f9PanelStok','<h4>⚠️ Stok menipis &amp; daftar belanja otomatis</h4><p class="hint">Barang di bawah batas minimum muncul di sini beserta saran jumlah beli (2× batas minimum dikurangi stok).</p><div id="f9Stok"></div><div class="f9-row" style="margin-top:8px"><button type="button" class="btn-cek" onclick="f9SalinBelanja()">📋 Salin daftar belanja</button><button type="button" class="btn-wa" onclick="f9WaBelanja()">💬 Kirim daftar via WA</button></div>');
+  var detailStok=$('laporanDetail');if(detailStok&&detailStok.parentNode)detailStok.parentNode.insertBefore(sp,detailStok);else tabLaporan.appendChild(sp)}
  var infoCad=$('infoCadAuto');
  if(infoCad&&!$('f9CadBox')){var cb=document.createElement('div');cb.id='f9CadBox';cb.className='form-group';
   cb.innerHTML='<label for="f9CadFrek">Pengingat backup berkala:</label><select id="f9CadFrek" onchange="f9SetCadFrek(this.value)"><option value="1">Tiap hari</option><option value="3">Tiap 3 hari</option><option value="7">Tiap minggu</option></select><p class="hint" id="f9CadInfo"></p><button type="button" class="btn-cek" onclick="f9BackupSekarang()">⬇ Backup sekarang</button>';
