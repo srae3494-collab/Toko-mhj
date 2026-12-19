@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-63: kode verifikasi + QR nota online dipaksa tampil di print nota LUNAS maupun BELUM LUNAS (browser & thermal Bluetooth), dengan fallback thermal bila blok verifikasi terlewat. Versi sebelumnya index-62. -->
 <!-- index-62: panel Stok menipis & daftar belanja otomatis dipindah dari tab Barang ke tab Laporan. Versi sebelumnya index-61. -->
 <!-- index-61: Riwayat Upah & keranjang upah buruh bisa print thermal (Bluetooth/browser), teks dibungkus rapi 32/48 kolom tidak kepotong. Versi sebelumnya index-60. -->
 <!-- index-60: ikon menu Buruh gaya sama dengan ikon lain. Versi sebelumnya index-59. -->
@@ -7516,6 +7517,9 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             var _trxV = trx || (typeof riwayatTransaksi !== 'undefined' ? riwayatTransaksi.find(function (t) { return String(t.id) === String(src.id); }) : null) || { id: src.id, no: noDariId(src.id), tanggal: (src.tgl || '') + ' ' + (src.jam || ''), pemesan: src.pemesan || 'Umum', items: src.items, diskon: src.diskon || 0, total: total, bayar: src.bayar || 0, kekurangan: Math.max(0, total - (src.bayar || 0)), status: selisih >= 0 ? 'LUNAS' : 'BELUM LUNAS' };
             var _kode = (typeof kodeVerifNota === 'function') ? kodeVerifNota(_trxV) : '';
             document.getElementById('pKodeVerif').innerText = _kode ? ('Kode verifikasi: ' + _kode) : '';
+            /* index-63: blok verifikasi WAJIB tampil di print LUNAS maupun BELUM LUNAS.
+               Yang disembunyikan saat lunas hanya info rekening, bukan QR/kode. */
+            ['pVerif', 'pKodeVerif', 'pPindaiQr'].forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = 'block'; });
             var _wm = document.getElementById('pWatermark');
             if (_wm) _wm.innerText = ((document.getElementById('namaToko').value || 'TOKO') + ' \u00b7 ' + noDariId(src.id) + (_kode ? ' \u00b7 ' + _kode : '')).toUpperCase();
             var _pa = document.getElementById('printArea');
@@ -7525,7 +7529,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
                 var _ctx = _cv.getContext('2d');
                 _ctx.fillStyle = '#fff'; _ctx.fillRect(0, 0, _cv.width, _cv.height);
                 if (typeof gambarQrVerif === 'function') gambarQrVerif(_ctx, _trxV, _cv.width / 2, 6, _cv.width - 12);
-                _cv.style.display = '';
+                _cv.style.display = 'block'; _cv.style.margin = '0 auto';
             } else if (_cv) _cv.style.display = 'none';
         } catch (e) {}
     }
@@ -16304,6 +16308,17 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
     var batasLembar = {}; (function(){ var dasar = Math.floor(totalItem / totalLembar), sisa = totalItem % totalLembar, akum = 0;
       for (var li = 0; li < totalLembar - 1; li++) { akum += dasar + (li < sisa ? 1 : 0); batasLembar[akum] = li + 2; } })();
     var kopRingkas = (($('namaToko') ? $('namaToko').value : '') || 'TOKO');
+    var qrTerpasang = false, kodeTerpasang = false;
+    function pasangQrThermal() {
+      var qrTeks = root.dataset && root.dataset.qrVerif;
+      if (!qrTeks || qrTerpasang) return;
+      var qb = [0x1B,0x61,0x01, 0x1D,0x28,0x6B,0x04,0x00,0x31,0x41,0x32,0x00, 0x1D,0x28,0x6B,0x03,0x00,0x31,0x43,0x04, 0x1D,0x28,0x6B,0x03,0x00,0x31,0x45,0x31];
+      var qd = ascii(qrTeks), qlen = qd.length + 3;
+      qb.push(0x1D,0x28,0x6B, qlen & 255, (qlen >> 8) & 255, 0x31,0x50,0x30);
+      for (var qi = 0; qi < qd.length; qi++) qb.push(qd.charCodeAt(qi));
+      qb.push(0x1D,0x28,0x6B,0x03,0x00,0x31,0x51,0x30, 0x0A, 0x1B,0x61,0x00);
+      out.push({ raw: qb }); qrTerpasang = true;
+    }
     (function walk(el) {
       for (var n = el.firstElementChild; n; n = n.nextElementSibling) {
         var cl = n.classList, id = n.id; /* index-15: id/cl harus dibaca sebelum dipakai; sebelumnya terlambat satu elemen sehingga watermark tercetak, stempel+QR+terima kasih terlewat */
@@ -16319,13 +16334,8 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
           continue;
         }
         if (id === 'pVerif') {
-          var qrTeks = root.dataset && root.dataset.qrVerif;
-          if (qrTeks) { var qb = [0x1B,0x61,0x01, 0x1D,0x28,0x6B,0x04,0x00,0x31,0x41,0x32,0x00, 0x1D,0x28,0x6B,0x03,0x00,0x31,0x43,0x04, 0x1D,0x28,0x6B,0x03,0x00,0x31,0x45,0x31];
-            var qd = ascii(qrTeks), qlen = qd.length + 3;
-            qb.push(0x1D,0x28,0x6B, qlen & 255, (qlen >> 8) & 255, 0x31,0x50,0x30);
-            for (var qi = 0; qi < qd.length; qi++) qb.push(qd.charCodeAt(qi));
-            qb.push(0x1D,0x28,0x6B,0x03,0x00,0x31,0x51,0x30, 0x0A, 0x1B,0x61,0x00);
-            out.push({ raw: qb }); }
+          /* index-63: QR+kode verifikasi wajib tercetak lunas maupun belum lunas */
+          pasangQrThermal();
           walk(n); continue;
         }
         if (cl.contains('p-line-bold') || cl.contains('p-line')) { var sep = rep(cl.contains('p-line-bold') ? '=' : '-', w); var prev = out[out.length - 1]; if (!prev || !/^[=-]+$/.test(prev.t || '')) out.push({ t: sep }); continue; } /* index-16: garis dobel digabung */
@@ -16358,12 +16368,24 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
         var b = inItem || /^(pStatusNota|pInfoBank|pInfoRek|pFooterTeks|pTelpToko|pPemesan|pTransfer|pKodeVerif)$/.test(id);
         var tall = id === 'pStatusNota';
         if (tall) out.push(feed(4));
+        if (id === 'pKodeVerif') kodeTerpasang = true;
         if (id === 'pWebsite') out.push({ t: 'KUNJUNGI WEBSITE KAMI', c: true });
         if (id === 'pCatatanKaki') out.push({ t: 'CATATAN:', b: true });
         wrap(t, w).forEach(function (x) { out.push({ t: x, c: c, b: b, tall: tall }); });
 
       }
     })(root);
+    /* index-63 fallback: bila blok pVerif terlewat (mis. tersembunyi), QR+kode
+       tetap ditambahkan di akhir nota thermal, lunas maupun belum lunas. */
+    if (!qrTerpasang && root.dataset && root.dataset.qrVerif) {
+      pasangQrThermal();
+      if (!kodeTerpasang) {
+        var elKode = root.querySelector ? root.querySelector('#pKodeVerif') : null;
+        var teksKode = elKode ? elKode.textContent.trim() : '';
+        if (teksKode) wrap(teksKode, w).forEach(function (x) { out.push({ t: x, c: true, b: true }); });
+        wrap('Scan QR pakai kamera HP untuk lihat nota online', w).forEach(function (x) { out.push({ t: x, c: true }); });
+      }
+    }
     return out;
   }
   function escpos(items, tanpaFeed) {
@@ -18553,7 +18575,10 @@ html body, html body[data-role] { padding-top: calc(14px + env(safe-area-inset-t
     pointer-events: none; z-index: 0;
   }
   html body #printArea #pVerif, html body #printArea #pSopan { text-align: center !important; }
-  html body #printArea #pQrPrint { width: 20mm !important; height: 20mm !important; }
+  /* index-63: QR + kode verifikasi selalu tercetak, lunas maupun belum lunas */
+  html body #printArea #pVerif { display: block !important; page-break-inside: avoid; }
+  html body #printArea #pKodeVerif, html body #printArea #pPindaiQr { display: block !important; }
+  html body #printArea #pQrPrint { display: block !important; margin: 0 auto !important; width: 20mm !important; height: 20mm !important; }
 }
 </style>
 
