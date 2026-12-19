@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-61: Riwayat Upah & keranjang upah buruh bisa print thermal (Bluetooth/browser), teks dibungkus rapi 32/48 kolom tidak kepotong. Versi sebelumnya index-60. -->
 <!-- index-60: ikon menu Buruh gaya sama dengan ikon lain. Versi sebelumnya index-59. -->
 <!-- index-59: perbaiki tombol edit riwayat upah, tambah kirim WA per riwayat. Versi sebelumnya index-58. -->
 <!-- index-58: tambah katalog bisa tentukan qty, nama grup katalog bisa diganti. Versi sebelumnya index-57. -->
@@ -5800,6 +5801,14 @@ html body .nf-lunas {
     </div>
 
 
+<style>
+#upahPrintArea{display:none}
+@media print{
+  body.cetak-upah .container,body.cetak-upah .m2,body.cetak-upah #latar,body.cetak-upah #btnResetBubble,body.cetak-upah #lockScreen{display:none!important}
+  body.cetak-upah #upahPrintArea{display:block!important;visibility:visible!important;position:absolute;left:0;top:0;width:100%;box-sizing:border-box;padding:4px 2px;background:#fff;color:#000;font-family:'Courier New',Courier,monospace;font-size:12px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+  body.cetak-upah #upahPrintArea *{visibility:visible!important;color:#000!important;-webkit-text-fill-color:#000!important;text-shadow:none!important;opacity:1!important;background:transparent!important}
+}
+</style>
     <!-- TAB 6: LAPORAN & KASIR -->
 <style>
 #tabBuruh h4{margin:12px 0 8px;font-size:16px}
@@ -5847,6 +5856,7 @@ html body .nf-lunas {
         <div class="total" style="position:sticky;bottom:76px;z-index:5;font-size:20px;font-weight:800;margin:14px 0;padding:12px;border-radius:12px;background:rgba(20,16,8,.92);color:#ffe9ad;text-align:center">Total Upah: Rp <span id="buruhTotal">0</span></div>
         <button class="btn-cek" style="width:100%;min-height:52px;font-size:16px;font-weight:800" onclick="buruhSimpan()">💾 Simpan Upah</button>
         <button class="btn-cek" style="width:100%;min-height:52px;font-size:16px;font-weight:800;margin-top:8px" onclick="buruhKirimWA()">💬 Kirim WA</button>
+        <button class="btn-cek" style="width:100%;min-height:52px;font-size:16px;font-weight:800;margin-top:8px" onclick="buruhPrint()">🖨 Print Upah</button>
         <button class="btn-cek" style="width:100%;min-height:46px;margin-top:8px" onclick="buruhReset()">↺ Kosongkan Keranjang</button>
         <h4 style="margin-top:18px">Riwayat Upah</h4>
         <div id="buruhRiwayat"></div>
@@ -19035,6 +19045,75 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
     baris.push('','━━━━━━━━━━━━━━','💰 *TOTAL UPAH: Rp '+rp(r.total)+'*','','Terima kasih 🙏');
     window.open('https://wa.me/?text='+encodeURIComponent(baris.join('\n')),'_blank');
   };
+
+  /* index-61: print thermal upah — teks dibungkus sesuai lebar kertas (32/48 kolom),
+     nama barang panjang turun baris, angka rata kanan, tidak kepotong. */
+  function kolomUpah(){ try{ return localStorage.getItem('tb_bt_kolom')==='48'?48:32; }catch(e){ return 32; } }
+  function bungkusUpah(teks,w,indent){
+    indent=indent||''; var kata=String(teks==null?'':teks).replace(/\s+/g,' ').trim().split(' ').filter(Boolean), out=[], cur=indent;
+    kata.forEach(function(k){
+      while(k.length>w-indent.length){ if(cur.trim()){ out.push(cur); cur=indent; } out.push(indent+k.slice(0,w-indent.length)); k=k.slice(w-indent.length); }
+      if(cur===indent) cur=indent+k;
+      else if(cur.length+1+k.length<=w) cur+=' '+k;
+      else { out.push(cur); cur=indent+k; }
+    });
+    if(cur.trim()||!out.length) out.push(cur);
+    return out;
+  }
+  function kananUpah(kiri,kanan,w){
+    kanan=String(kanan); var sisa=w-kanan.length;
+    if(kiri.length>sisa) return bungkusUpah(kiri,w).concat([new Array(Math.max(0,w-kanan.length)+1).join(' ')+kanan]);
+    return [kiri+new Array(sisa-kiri.length+1).join(' ')+kanan];
+  }
+  function barisPrintUpah(nama,tanggal,items,total,w){
+    var L=[], garis=new Array(w+1).join('-'), gT=null, sub=0;
+    bungkusUpah('Nama: '+(nama||'Buruh'),w).forEach(function(x){L.push(x);});
+    bungkusUpah('Tanggal: '+(tanggal||''),w).forEach(function(x){L.push(x);});
+    L.push(garis);
+    (items||[]).forEach(function(k){
+      if(!k.qty) return;
+      if(k.grup!==gT){
+        if(gT!==null){ kananUpah('Subtotal','Rp '+rp(sub),w).forEach(function(x){L.push(x);}); L.push(''); }
+        gT=k.grup; sub=0;
+        bungkusUpah(gT||'Katalog',w).forEach(function(x){L.push(x);});
+      }
+      sub+=k.qty*k.upah;
+      bungkusUpah(k.nama,w).forEach(function(x){L.push(x);});
+      kananUpah('  '+k.qty+(k.satuan?' '+k.satuan:'')+' x '+rp(k.upah),'Rp '+rp(k.qty*k.upah),w).forEach(function(x){L.push(x);});
+    });
+    if(gT!==null) kananUpah('Subtotal','Rp '+rp(sub),w).forEach(function(x){L.push(x);});
+    L.push(garis);
+    kananUpah('TOTAL UPAH','Rp '+rp(total),w).forEach(function(x){L.push(x);});
+    L.push(garis,'','Terima kasih');
+    return L;
+  }
+  function cetakUpahThermal(nama,tanggal,items,total){
+    var w=kolomUpah(), isi=barisPrintUpah(nama,tanggal,items,total,w).join('\n');
+    var fb=function(){
+      var el=document.getElementById('upahPrintArea');
+      if(!el){ el=document.createElement('div'); el.id='upahPrintArea'; document.body.appendChild(el); }
+      var toko=(document.getElementById('namaToko')||{}).value||'';
+      el.innerHTML='<div style="text-align:center;font-weight:800;font-size:15px">'+escB(toko)+'</div>'
+        +'<div style="text-align:center;font-weight:800;font-size:14px;border-bottom:1px dashed #000;padding-bottom:3px;margin-bottom:4px">UPAH BURUH</div>'
+        +'<div style="white-space:pre-wrap;word-break:break-word">'+escB(isi)+'</div>';
+      document.body.classList.add('cetak-upah');
+      var bersih=function(){ document.body.classList.remove('cetak-upah'); window.removeEventListener('afterprint',bersih); };
+      window.addEventListener('afterprint',bersih); setTimeout(bersih,30000);
+      window.print();
+    };
+    if(!(window.btCetakCatatan && window.btCetakCatatan({judul:'UPAH BURUH',isi:isi,logo:true,tgl:false,jml:1,tebal:false,tengah:false,besar:false},fb))) fb();
+  }
+  window.buruhPrint=function(){
+    if(!keranjang.length){ alert('Keranjangnya masih kosong.'); return; }
+    var nama=(document.getElementById('buruhNama').value||'').trim()||'Buruh';
+    var tgl=new Date().toLocaleString('id-ID');
+    cetakUpahThermal(nama,tgl,keranjang,keranjang.reduce(function(a,k){return a+k.qty*k.upah;},0));
+  };
+  window.buruhPrintRiwayat=function(id){
+    var riw=[]; try{ riw=JSON.parse(localStorage.getItem('tb_buruh_riwayat')||'[]'); }catch(e){}
+    var r=riw.find(function(x){ return String(x.id)===String(id); }); if(!r){ alert('Riwayat tidak ditemukan.'); return; }
+    cetakUpahThermal(r.nama,r.tanggal,r.items||[],r.total);
+  };
   window.buruhRiwayatRender=function(){
     var box=document.getElementById('buruhRiwayat'); if(!box) return;
     var riw=[]; try{ riw=JSON.parse(localStorage.getItem('tb_buruh_riwayat')||'[]'); }catch(e){}
@@ -19043,7 +19122,8 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
       +'<div style="display:flex;gap:6px;margin-top:8px"><button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="buruhCekRincian('+r.id+')">🔍 Cek Rincian</button>'
       +'<button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="buruhEditRiwayat('+r.id+')">✏️ Edit</button>'
       +'<button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="buruhHapusRiwayat('+r.id+')">🗑 Hapus</button></div>'
-      +'<button class="btn-cek" style="width:100%;min-height:46px;font-weight:800;margin-top:6px" onclick="buruhKirimRiwayat('+r.id+')">💬 Kirim WA Riwayat Ini</button>'
+      +'<div style="display:flex;gap:6px;margin-top:6px"><button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="buruhKirimRiwayat('+r.id+')">💬 Kirim WA</button>'
+      +'<button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="buruhPrintRiwayat('+r.id+')">🖨 Print</button></div>'
       +'<div id="buruh-rincian-'+r.id+'" style="display:none;margin-top:8px"></div></div>';
     }).join(''):'<p style="opacity:.8">Belum ada upah tersimpan.</p>';
   };
