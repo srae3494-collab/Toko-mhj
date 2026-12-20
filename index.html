@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-66: print nota LUNAS TIDAK menampilkan QR + kode verifikasi + teks scan (browser & thermal Bluetooth); nota BELUM LUNAS tetap tampil. Koreksi index-63 yang salah arah. Versi sebelumnya index-65. -->
 <!-- index-65: Buat Nota ada kolom Harga Satuan yang bisa diganti langsung, subtotal otomatis qty x satuan, sinkron dua arah. Versi sebelumnya index-64. -->
 <!-- index-63: kode verifikasi + QR nota online dipaksa tampil di print nota LUNAS maupun BELUM LUNAS (browser & thermal Bluetooth), dengan fallback thermal bila blok verifikasi terlewat. Versi sebelumnya index-62. -->
 <!-- index-62: panel Stok menipis & daftar belanja otomatis dipindah dari tab Barang ke tab Laporan. Versi sebelumnya index-61. -->
@@ -7526,16 +7527,17 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
                nomor cadangan #id dan QR browser tampil beda dari nota/WA. */
             var _trxV = trx || (typeof riwayatTransaksi !== 'undefined' ? riwayatTransaksi.find(function (t) { return String(t.id) === String(src.id); }) : null) || { id: src.id, no: noDariId(src.id), tanggal: (src.tgl || '') + ' ' + (src.jam || ''), pemesan: src.pemesan || 'Umum', items: src.items, diskon: src.diskon || 0, total: total, bayar: src.bayar || 0, kekurangan: Math.max(0, total - (src.bayar || 0)), status: selisih >= 0 ? 'LUNAS' : 'BELUM LUNAS' };
             var _kode = (typeof kodeVerifNota === 'function') ? kodeVerifNota(_trxV) : '';
-            document.getElementById('pKodeVerif').innerText = _kode ? ('Kode verifikasi: ' + _kode) : '';
-            /* index-63: blok verifikasi WAJIB tampil di print LUNAS maupun BELUM LUNAS.
-               Yang disembunyikan saat lunas hanya info rekening, bukan QR/kode. */
-            ['pVerif', 'pKodeVerif', 'pPindaiQr'].forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = 'block'; });
+            /* index-66: nota LUNAS print TANPA QR + kode verifikasi + teks scan;
+               nota BELUM LUNAS tetap tampil QR+kode. (Koreksi index-63.) */
+            var _lunas = selisih >= 0;
+            document.getElementById('pKodeVerif').innerText = (!_lunas && _kode) ? ('Kode verifikasi: ' + _kode) : '';
+            ['pVerif', 'pKodeVerif', 'pPindaiQr'].forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = _lunas ? 'none' : 'block'; });
             var _wm = document.getElementById('pWatermark');
-            if (_wm) _wm.innerText = ((document.getElementById('namaToko').value || 'TOKO') + ' \u00b7 ' + noDariId(src.id) + (_kode ? ' \u00b7 ' + _kode : '')).toUpperCase();
+            if (_wm) _wm.innerText = ((document.getElementById('namaToko').value || 'TOKO') + ' \u00b7 ' + noDariId(src.id) + (!_lunas && _kode ? ' \u00b7 ' + _kode : '')).toUpperCase();
             var _pa = document.getElementById('printArea');
-            if (_pa) _pa.dataset.qrVerif = (typeof isiQrVerifNota === 'function') ? isiQrVerifNota(_trxV) : ('MHJ-NOTA\nNo: ' + noNota(_trxV) + '\nTotal: Rp ' + (_trxV.total || 0) + '\nKode verifikasi: ' + _kode);
+            if (_pa) { _pa.dataset.qrVerif = _lunas ? '' : ((typeof isiQrVerifNota === 'function') ? isiQrVerifNota(_trxV) : ('MHJ-NOTA\nNo: ' + noNota(_trxV) + '\nTotal: Rp ' + (_trxV.total || 0) + '\nKode verifikasi: ' + _kode)); _pa.classList.toggle('verif-sembunyi', _lunas); }
             var _cv = document.getElementById('pQrPrint');
-            if (_cv && window.QRLib && _kode) {
+            if (_cv && !_lunas && window.QRLib && _kode) {
                 var _ctx = _cv.getContext('2d');
                 _ctx.fillStyle = '#fff'; _ctx.fillRect(0, 0, _cv.width, _cv.height);
                 if (typeof gambarQrVerif === 'function') gambarQrVerif(_ctx, _trxV, _cv.width / 2, 6, _cv.width - 12);
@@ -16341,7 +16343,8 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
           continue;
         }
         if (id === 'pVerif') {
-          /* index-63: QR+kode verifikasi wajib tercetak lunas maupun belum lunas */
+          /* index-66: blok verifikasi hanya untuk BELUM LUNAS; lunas disembunyikan
+             di prepDataNota (display:none, terlewat walk) + dataset.qrVerif dikosongkan. */
           pasangQrThermal();
           walk(n); continue;
         }
@@ -16382,8 +16385,9 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
 
       }
     })(root);
-    /* index-63 fallback: bila blok pVerif terlewat (mis. tersembunyi), QR+kode
-       tetap ditambahkan di akhir nota thermal, lunas maupun belum lunas. */
+    /* index-66 fallback thermal HANYA bila dataset.qrVerif terisi, yaitu nota
+       BELUM LUNAS yang blok pVerif-nya terlewat. Nota lunas dataset kosong,
+       jadi QR+kode tidak ditambahkan. */
     if (!qrTerpasang && root.dataset && root.dataset.qrVerif) {
       pasangQrThermal();
       if (!kodeTerpasang) {
@@ -18582,10 +18586,13 @@ html body, html body[data-role] { padding-top: calc(14px + env(safe-area-inset-t
     pointer-events: none; z-index: 0;
   }
   html body #printArea #pVerif, html body #printArea #pSopan { text-align: center !important; }
-  /* index-63: QR + kode verifikasi selalu tercetak, lunas maupun belum lunas */
+  /* index-66: QR + kode verifikasi hanya tercetak nota BELUM LUNAS;
+     nota LUNAS (class verif-sembunyi dari prepDataNota) disembunyikan. */
   html body #printArea #pVerif { display: block !important; page-break-inside: avoid; }
   html body #printArea #pKodeVerif, html body #printArea #pPindaiQr { display: block !important; }
   html body #printArea #pQrPrint { display: block !important; margin: 0 auto !important; width: 20mm !important; height: 20mm !important; }
+  html body #printArea.verif-sembunyi #pVerif, html body #printArea.verif-sembunyi #pKodeVerif,
+  html body #printArea.verif-sembunyi #pPindaiQr, html body #printArea.verif-sembunyi #pQrPrint { display: none !important; }
 }
 </style>
 
