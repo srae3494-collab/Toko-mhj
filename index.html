@@ -11,7 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
-<!-- index-66: print nota LUNAS TIDAK menampilkan QR + kode verifikasi + teks scan (browser & thermal Bluetooth); nota BELUM LUNAS tetap tampil. Koreksi index-63 yang salah arah. Versi sebelumnya index-65. -->
+<!-- index-67: print nota LUNAS TIDAK menampilkan QR + kode verifikasi + teks scan (browser & thermal Bluetooth); nota BELUM LUNAS tetap tampil. Koreksi index-63 yang salah arah. Versi sebelumnya index-65. -->
 <!-- index-65: Buat Nota ada kolom Harga Satuan yang bisa diganti langsung, subtotal otomatis qty x satuan, sinkron dua arah. Versi sebelumnya index-64. -->
 <!-- index-63: kode verifikasi + QR nota online dipaksa tampil di print nota LUNAS maupun BELUM LUNAS (browser & thermal Bluetooth), dengan fallback thermal bila blok verifikasi terlewat. Versi sebelumnya index-62. -->
 <!-- index-62: panel Stok menipis & daftar belanja otomatis dipindah dari tab Barang ke tab Laporan. Versi sebelumnya index-61. -->
@@ -7527,7 +7527,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
                nomor cadangan #id dan QR browser tampil beda dari nota/WA. */
             var _trxV = trx || (typeof riwayatTransaksi !== 'undefined' ? riwayatTransaksi.find(function (t) { return String(t.id) === String(src.id); }) : null) || { id: src.id, no: noDariId(src.id), tanggal: (src.tgl || '') + ' ' + (src.jam || ''), pemesan: src.pemesan || 'Umum', items: src.items, diskon: src.diskon || 0, total: total, bayar: src.bayar || 0, kekurangan: Math.max(0, total - (src.bayar || 0)), status: selisih >= 0 ? 'LUNAS' : 'BELUM LUNAS' };
             var _kode = (typeof kodeVerifNota === 'function') ? kodeVerifNota(_trxV) : '';
-            /* index-66: nota LUNAS print TANPA QR + kode verifikasi + teks scan;
+            /* index-67: nota LUNAS print TANPA QR + kode verifikasi + teks scan;
                nota BELUM LUNAS tetap tampil QR+kode. (Koreksi index-63.) */
             var _lunas = selisih >= 0;
             document.getElementById('pKodeVerif').innerText = (!_lunas && _kode) ? ('Kode verifikasi: ' + _kode) : '';
@@ -7603,7 +7603,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         let sapaanWa = namaPemesan === 'Umum' ? 'Bapak/Ibu' : 'Bapak/Ibu *' + namaPemesan + '*';
         let tgl = document.getElementById('tanggalNota').value.split('-').reverse().join('/');
         let jam = document.getElementById('jamNota').value;
-        let teks = `Assalamu'alaikum, selamat ${new Date().getHours()<11?'pagi':new Date().getHours()<15?'siang':new Date().getHours()<19?'sore':'malam'} ${sapaanWa} 🙏\nTerima kasih sudah berbelanja di *${namaToko}*. Berikut rincian nota Bapak/Ibu. Nota juga bisa dilihat & diunduh lewat link nota online di bawah ini:\n\n`;
+        let teks = `Selamat ${new Date().getHours()<11?'pagi':new Date().getHours()<15?'siang':new Date().getHours()<19?'sore':'malam'} ${sapaanWa}\nTerima kasih sudah berbelanja di *${namaToko}*. Berikut rincian nota Bapak/Ibu. Nota juga bisa dilihat & diunduh lewat link nota online di bawah ini:\n\n`;
         teks += `*${namaToko}*\n`;
         teks += `${document.getElementById('alamatToko').value}\n`;
         teks += `*Telp. ${document.getElementById('telpToko').value}*\n`;
@@ -8122,7 +8122,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
     }
     function _waPenutup() {
         let f = String((pengaturanToko && pengaturanToko.footer) || '').trim();
-        return 'Apabila ada yang kurang jelas atau ada kekeliruan, silakan kabari kami ya Bapak/Ibu. Terima kasih atas kepercayaannya, semoga sehat dan lancar selalu 🙏' + (f ? '\n' + f : '') + waBarisWebsite();
+        return 'Apabila ada yang kurang jelas atau ada kekeliruan, silakan kabari kami ya Bapak/Ibu. Terima kasih atas kepercayaannya, semoga sehat dan lancar selalu.' + (f ? '\n' + f : '') + waBarisWebsite();
     }
     function _waRapi(t) { return t.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim(); }
     /* Teks NOTA lengkap (dipakai tombol WA di Riwayat) */
@@ -8131,7 +8131,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         let jam = String(trx.tanggal || '').split(' ')[1] || '';
         let nama = _waNama(trx);
         let sapaanWa = nama ? 'Bapak/Ibu *' + nama + '*' : 'Bapak/Ibu';
-        let teks = `Assalamu'alaikum, selamat ${new Date().getHours()<11?'pagi':new Date().getHours()<15?'siang':new Date().getHours()<19?'sore':'malam'} ${sapaanWa} 🙏\nTerima kasih sudah berbelanja di *${_waToko()}*. Berikut rincian nota Bapak/Ibu. Nota juga bisa dilihat & diunduh lewat link nota online di bawah ini:\n\n`;
+        let teks = `Selamat ${new Date().getHours()<11?'pagi':new Date().getHours()<15?'siang':new Date().getHours()<19?'sore':'malam'} ${sapaanWa}\nTerima kasih sudah berbelanja di *${_waToko()}*. Berikut rincian nota Bapak/Ibu. Nota juga bisa dilihat & diunduh lewat link nota online di bawah ini:\n\n`;
         teks += `*${_waToko()}*\n`;
         if (alamat) teks += `${alamat}\n`;
         if (telp) teks += `Telp. ${telp}\n`;
@@ -16343,7 +16343,7 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
           continue;
         }
         if (id === 'pVerif') {
-          /* index-66: blok verifikasi hanya untuk BELUM LUNAS; lunas disembunyikan
+          /* index-67: blok verifikasi hanya untuk BELUM LUNAS; lunas disembunyikan
              di prepDataNota (display:none, terlewat walk) + dataset.qrVerif dikosongkan. */
           pasangQrThermal();
           walk(n); continue;
@@ -16385,7 +16385,7 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
 
       }
     })(root);
-    /* index-66 fallback thermal HANYA bila dataset.qrVerif terisi, yaitu nota
+    /* index-67 fallback thermal HANYA bila dataset.qrVerif terisi, yaitu nota
        BELUM LUNAS yang blok pVerif-nya terlewat. Nota lunas dataset kosong,
        jadi QR+kode tidak ditambahkan. */
     if (!qrTerpasang && root.dataset && root.dataset.qrVerif) {
@@ -18586,7 +18586,7 @@ html body, html body[data-role] { padding-top: calc(14px + env(safe-area-inset-t
     pointer-events: none; z-index: 0;
   }
   html body #printArea #pVerif, html body #printArea #pSopan { text-align: center !important; }
-  /* index-66: QR + kode verifikasi hanya tercetak nota BELUM LUNAS;
+  /* index-67: QR + kode verifikasi hanya tercetak nota BELUM LUNAS;
      nota LUNAS (class verif-sembunyi dari prepDataNota) disembunyikan. */
   html body #printArea #pVerif { display: block !important; page-break-inside: avoid; }
   html body #printArea #pKodeVerif, html body #printArea #pPindaiQr { display: block !important; }
@@ -18776,7 +18776,7 @@ function renderTempo(){var box=$('f9Tempo');if(!box)return;var l=piutangTempo();
  box.querySelectorAll('[data-f9tempo]').forEach(function(b){b.onclick=function(){var x=l[Number(b.getAttribute('data-f9tempo'))];
   var toko=($('namaToko')||{}).value||'toko kami';
   var set9=baca('tb_setting',{}),bank9=String((($('settingInfoBank')||{}).value)||set9.infoBank||'').trim(),rek9=String((($('settingInfoRek')||{}).value)||set9.infoRek||'').trim();
-  var teks='Assalamu\'alaikum '+(kunciNama(x.nama)==='umum'?'Bapak/Ibu':'Bapak/Ibu *'+x.nama+'*')+' 🙏\nKami dari *'+toko+'* izin mengingatkan dengan sopan sisa pembayaran sebesar *'+rp9(x.total)+'* ('+x.nota+' nota, tertua '+x.umur+' hari).'+((bank9||rek9)?'\n\nPembayaran dapat dilakukan melalui transfer:\n'+(bank9?bank9+'\n':'')+(rek9?rek9+'\n':''):'')+'\nApabila sudah membayar, abaikan saja pesan ini dan mohon konfirmasinya. Terima kasih banyak, semoga sehat dan lancar selalu 🙏';
+  var teks='Selamat '+(new Date().getHours()<11?'pagi':new Date().getHours()<15?'siang':new Date().getHours()<19?'sore':'malam')+' '+(kunciNama(x.nama)==='umum'?'Bapak/Ibu':'Bapak/Ibu *'+x.nama+'*')+'\nKami dari *'+toko+'* izin mengingatkan dengan sopan sisa pembayaran sebesar *'+rp9(x.total)+'* ('+x.nota+' nota, tertua '+x.umur+' hari).'+((bank9||rek9)?'\n\nPembayaran dapat dilakukan melalui transfer:\n'+(bank9?bank9+'\n':'')+(rek9?rek9+'\n':''):'')+'\nApabila sudah membayar, abaikan saja pesan ini dan mohon konfirmasinya. Terima kasih banyak, semoga sehat dan lancar selalu.';
   var no=x.hp;if(no&&no.indexOf('0')===0)no='62'+no.slice(1);
   window.open('https://wa.me/'+(no||'')+'?text='+encodeURIComponent(teks),'_blank','noopener');
   if(window.auditCatat)window.auditCatat('piutang','Pengingat WA','Pengingat piutang '+x.nama+' '+rp9(x.total))}})}
