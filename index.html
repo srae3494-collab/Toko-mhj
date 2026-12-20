@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-71: perbaiki teks tumpang tindih kolom harga Auto 000 (chip 000 menimpa placeholder Contoh: 68 karena padding ringkas index-69 menimpa padding-right rp-box); padding kanan semua kolom rp dipulihkan kuat. Versi sebelumnya index-70. -->
 <!-- index-70: menu Buruh bisa input barang manual yang tidak ada di katalog (nama, qty, satuan, harga barang, upah/barang); otomatis tersimpan ke katalog/master + tarif upah tb_buruh_upah, lain kali tinggal pilih dari katalog Buruh. Termasuk rapikan Buat Nota index-69. Versi sebelumnya index-69. -->
 <!-- index-69: rapikan Buat Nota sesudah rombak index-68 dinilai berantakan: posisi kembali seperti index-67 yang dikenal user (pelanggan di panel belanja, data nota di atas), bar Tambah nempel yang menutupi layar dihapus, input barang manual diberi label jelas "Nama Barang (manual / katalog)" dan selalu terlihat di kartu Tambah Barang, CSS ringkas kecil rapi. Fitur index-68 tetap. Versi sebelumnya index-68. -->
 <!-- index-68: rombak posisi tombol/kolom Buat Nota: pelanggan atas sebaris, cari barang+scan samping, chip terlaris, qty+satuan+angka cepat, harga satuan+subtotal sebaris+toggle simpan kecil, tombol Tambah nempel bawah, belanja+total di atasnya, Simpan/Print/WA muncul sesudah ada barang. Hanya posisi, fitur tetap. Versi sebelumnya index-67. -->
@@ -5394,6 +5395,13 @@ html body .nf-lunas {
 #f9Terlaris{display:flex;flex-wrap:wrap;gap:5px}
 #f9Terlaris button{font-size:11.5px!important;min-height:30px!important;padding:4px 8px!important}
 @media print{#tabNota .card{padding:0}}
+/* index-71: chip 000 jangan menimpa placeholder/nilai kolom harga */
+html body .rp-box.m-auto input{padding-right:44px!important;text-align:right}
+html body .rp-box.m-manual input{padding-right:76px!important}
+html body .rp-box.m-raw input{padding-right:9px!important}
+html body .rp-box input::placeholder{opacity:.55}
+html body #tabNota .rp-chip{font-size:12.5px}
+html body #tabNota .rp-box.m-auto .rp-chip{right:10px}
 </style>
 </head>
 <body data-role="admin" data-deny="">
