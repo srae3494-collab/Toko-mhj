@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-68: rombak posisi tombol/kolom Buat Nota: pelanggan atas sebaris, cari barang+scan samping, chip terlaris, qty+satuan+angka cepat, harga satuan+subtotal sebaris+toggle simpan kecil, tombol Tambah nempel bawah, belanja+total di atasnya, Simpan/Print/WA muncul sesudah ada barang. Hanya posisi, fitur tetap. Versi sebelumnya index-67. -->
 <!-- index-67: print nota LUNAS TIDAK menampilkan QR + kode verifikasi + teks scan (browser & thermal Bluetooth); nota BELUM LUNAS tetap tampil. Koreksi index-63 yang salah arah. Versi sebelumnya index-65. -->
 <!-- index-65: Buat Nota ada kolom Harga Satuan yang bisa diganti langsung, subtotal otomatis qty x satuan, sinkron dua arah. Versi sebelumnya index-64. -->
 <!-- index-63: kode verifikasi + QR nota online dipaksa tampil di print nota LUNAS maupun BELUM LUNAS (browser & thermal Bluetooth), dengan fallback thermal bila blok verifikasi terlewat. Versi sebelumnya index-62. -->
@@ -5371,6 +5372,43 @@ html body .nf-lunas {
   font-weight: 800 !important; font-size: 15px !important;
 }
 @media print { html body .btn-lunas-rw { display: none !important; } }
+</style>
+<style id="rombakNota68">
+/* index-68 rombak Buat Nota: ringkas kecil, hanya posisi */
+#tabNota .card{padding:10px 12px;margin-bottom:8px}
+#tabNota .card>h4{font-size:13px;margin:0 0 6px}
+#tabNota label{font-size:11px;margin-bottom:3px}
+#tabNota input,#tabNota select{min-height:38px;font-size:13px;padding:7px 9px}
+#tabNota .form-group{margin-bottom:7px}
+.rn-pelanggan .row-flex{gap:6px!important}
+.rn-pelanggan details{margin-top:2px}
+.rn-pelanggan summary{font-size:11px;color:var(--muted);cursor:pointer;padding:2px 0}
+.rn-cari{display:flex;gap:6px;align-items:stretch}
+.rn-cari #namaBarang{flex:1;min-width:0}
+.rn-cari .btn-scan{flex:none;width:auto!important;min-height:38px!important;margin:0!important;padding:0 10px!important;font-size:12px!important;white-space:nowrap}
+#f9PanelNota{margin:6px 0;padding:8px 10px}
+#f9PanelNota h4{font-size:12px;margin:0 0 4px}
+#f9PanelNota .hint{display:none}
+#f9Terlaris{display:flex;flex-wrap:wrap;gap:5px}
+#f9Terlaris button{font-size:11.5px!important;min-height:30px!important;padding:4px 8px!important}
+#tabNota .qty-quick{gap:5px;margin-top:6px}
+#tabNota .qty-quick button{flex:1 1 34px;min-height:34px;font-size:13px;border-radius:8px}
+.rn-harga{display:flex;gap:6px}
+.rn-harga>.form-group{flex:1;min-width:0;margin-bottom:2px}
+.rn-simpan{font-size:11px!important;margin:2px 0 4px!important}
+#tabNota .rp-mode{min-height:30px;font-size:11.5px}
+.rn-tambahbar{display:flex;gap:6px}
+.rn-tambahbar #btnTambahItem{flex:1;min-height:42px;font-size:14px;margin:0}
+.rn-tambahbar #btnBatalItem{flex:none;min-height:42px;margin:0}
+@media(max-width:767px){
+ .rn-tambahbar{position:fixed;left:10px;right:10px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:54;background:var(--surface);border:1px solid rgba(var(--accent-rgb),.5);border-radius:14px;padding:6px;box-shadow:0 10px 28px rgba(0,0,0,.55)}
+ body:not(:has(#tabNota.active)) .rn-tambahbar{display:none}
+ #notaFloat{bottom:calc(152px + env(safe-area-inset-bottom,0px))!important}
+ html body:has(#tabNota.active){padding-bottom:calc(var(--nf-h,0px) + 200px + env(safe-area-inset-bottom,0px))!important}
+}
+@media(min-width:768px){.rn-tambahbar{position:sticky;bottom:14px;z-index:5;background:var(--surface);border-radius:12px;padding:5px}}
+#notaFloat .nf-act.rn-sembunyi{display:none!important}
+@media print{.rn-tambahbar{display:none!important}}
 </style>
 </head>
 <body data-role="admin" data-deny="">
@@ -19181,6 +19219,57 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
     history.replaceState(null,'',location.pathname+location.search);
     setTimeout(function(){ alert('Riwayat upah buruh Rp '+Math.round(data.total).toLocaleString('id-ID')+' sudah masuk. Buka menu Buruh untuk melihatnya.'); },600);
   }catch(e){}
+})();
+</script>
+<script id="rombakNota68js">
+/* index-68: susun ulang posisi Buat Nota, fungsi tidak diubah */
+(function(){
+function $(id){return document.getElementById(id)}
+function susun(){
+ var main=document.querySelector('#tabNota .nota-main'); if(!main) return;
+ var nama=$('namaPemesan');
+ if(nama){
+   var kartu=nama.closest('section');
+   if(kartu&&kartu.parentNode!==main){kartu.classList.add('rn-pelanggan');var h=kartu.querySelector('h4');if(h)h.textContent='Pelanggan';main.insertBefore(kartu,main.firstChild);
+     var alamat=$('alamatPelanggan'),catatan=$('catatanNota');
+     if(alamat&&!kartu.querySelector('details')){var d=document.createElement('details');d.innerHTML='<summary>Alamat &amp; catatan (opsional)</summary>';
+       [alamat,catatan].forEach(function(e){if(e){var g=e.closest('.form-group');if(g)d.appendChild(g)}});kartu.appendChild(d)}
+   }
+ }
+ var tambahBtn=$('btnTambahItem');
+ var kartuTambah=tambahBtn?tambahBtn.closest('section'):null;
+ var dataNota=$('namaToko')?$('namaToko').closest('section'):null;
+ if(dataNota&&kartuTambah&&dataNota.parentNode===main) main.appendChild(dataNota);
+ var namaBarang=$('namaBarang');
+ if(namaBarang&&!document.querySelector('.rn-cari')){
+   var grup=namaBarang.closest('.form-group');var lab=grup.querySelector('label');if(lab)lab.textContent='Cari / Nama Barang:';
+   var row=document.createElement('div');row.className='rn-cari';grup.insertBefore(row,namaBarang);row.appendChild(namaBarang);
+ }
+ var scan=$('f9ScanBtn');var rowCari=document.querySelector('.rn-cari');
+ if(scan&&rowCari&&scan.parentNode!==rowCari){scan.textContent='📷 Scan';rowCari.appendChild(scan)}
+ var terlaris=$('f9PanelNota');
+ if(terlaris&&namaBarang){var g2=namaBarang.closest('.form-group');if(terlaris.previousElementSibling!==g2)g2.insertAdjacentElement('afterend',terlaris)}
+ var satuan=$('hargaSatuanBarang'),subtotal=$('hargaBarang');
+ if(satuan&&subtotal&&!document.querySelector('.rn-harga')){
+   var gs=satuan.closest('.form-group'),gt=subtotal.closest('.form-group');
+   var toggle=gs.querySelector('label:last-of-type');
+   var wrap=document.createElement('div');wrap.className='rn-harga';gs.parentNode.insertBefore(wrap,gs);wrap.appendChild(gs);wrap.appendChild(gt);
+   if(toggle&&toggle.querySelector('#simpanHargaSatuan')){toggle.classList.add('rn-simpan');wrap.insertAdjacentElement('afterend',toggle)}
+ }
+ if(tambahBtn&&!document.querySelector('.rn-tambahbar')){
+   var bar=document.createElement('div');bar.className='rn-tambahbar';tambahBtn.parentNode.insertBefore(bar,tambahBtn);bar.appendChild(tambahBtn);
+   var batal=$('btnBatalItem');if(batal)bar.appendChild(batal);
+ }
+ segarkanAksi();
+}
+function segarkanAksi(){
+ var act=document.querySelector('#notaFloat .nf-act');if(!act)return;
+ var ada=false;try{ada=typeof daftarBelanja!=='undefined'&&daftarBelanja.length>0}catch(e){}
+ if(!ada){var c=$('nfCount');ada=!!(c&&parseInt(c.textContent,10)>0)}
+ act.classList.toggle('rn-sembunyi',!ada);
+}
+document.addEventListener('DOMContentLoaded',function(){susun();[300,900,2000,4000].forEach(function(t){setTimeout(susun,t)});setInterval(segarkanAksi,700)});
+if(document.readyState!=='loading'){susun();[300,900,2000].forEach(function(t){setTimeout(susun,t)});setInterval(segarkanAksi,700)}
 })();
 </script>
 </body>
