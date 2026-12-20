@@ -11,7 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
-<!-- index-64: Buat Nota barang stok kosong/habis tidak lagi memunculkan notif/confirm dan tetap bisa ditambah ke nota. Versi sebelumnya index-63. -->
+<!-- index-65: Buat Nota ada kolom Harga Satuan yang bisa diganti langsung, subtotal otomatis qty x satuan, sinkron dua arah. Versi sebelumnya index-64. -->
 <!-- index-63: kode verifikasi + QR nota online dipaksa tampil di print nota LUNAS maupun BELUM LUNAS (browser & thermal Bluetooth), dengan fallback thermal bila blok verifikasi terlewat. Versi sebelumnya index-62. -->
 <!-- index-62: panel Stok menipis & daftar belanja otomatis dipindah dari tab Barang ke tab Laporan. Versi sebelumnya index-61. -->
 <!-- index-61: Riwayat Upah & keranjang upah buruh bisa print thermal (Bluetooth/browser), teks dibungkus rapi 32/48 kolom tidak kepotong. Versi sebelumnya index-60. -->
@@ -2621,7 +2621,7 @@ html body .fq-unk{display:block;width:100%;min-height:0;margin:0 0 6px;padding:8
   html body #tabNota .nota-main > .card:has(#namaBarang) > #btnBatalItem { grid-column: 1 / -1; }
   html body #tabNota .nota-main > .card:has(#namaBarang) > .form-group:has(#jumlahBarang) { grid-column: 1; grid-row: span 2; }
   html body #tabNota .nota-main > .card:has(#namaBarang) > .form-group:has(.rp-mode) { grid-column: 2; }
-  html body #tabNota .nota-main > .card:has(#namaBarang) > .form-group:has(#hargaBarang) { grid-column: 2; }
+  html body #tabNota .nota-main > .card:has(#namaBarang) > .form-group:has(#hargaBarang), html body #tabNota .nota-main > .card:has(#namaBarang) > .form-group:has(#hargaSatuanBarang) { grid-column: 2; }
   html body #tabNota .nota-main > .card:has(#namaBarang) > #btnTambahItem { width: 100%; margin: 4px 0 14px; }
   html body #tabNota .nota-main > .card:has(#namaBarang) > #btnBatalItem { width: 100%; margin: 0 0 14px; }
   html body #tabNota .nota-main > .card:has(#namaBarang) .form-group { margin-bottom: 12px; }
@@ -5545,6 +5545,10 @@ html body .nf-lunas {
         </div>
         <div class="form-group"><button type="button" class="rp-mode" aria-pressed="true" onclick="setAuto000(!auto000)"><span class="rp-dot"></span><span class="rp-mode-txt"></span></button></div>
         <div class="form-group">
+            <label>Harga Satuan (Rp):</label>
+            <input type="text" inputmode="numeric" autocomplete="off" id="hargaSatuanBarang" placeholder="Contoh: 68000">
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-top:4px;cursor:pointer;"><input type="checkbox" id="simpanHargaSatuan" style="width:auto;"> Simpan harga ini ke katalog/master <span style="opacity:.7;">(mati = nota ini saja)</span></label></div>
+        <div class="form-group">
             <label>Harga untuk Qty Ini / Subtotal (Rp):</label>
             <input type="text" inputmode="numeric" autocomplete="off" id="hargaBarang" placeholder="Contoh: 60000"></div><div class="form-group" hidden><label>Harga Modal Satuan (Rp, opsional, tidak dicetak di nota):</label><input type="text" inputmode="numeric" autocomplete="off" id="modalBarang" placeholder="Otomatis dari Atur Barang">
         </div>
@@ -6518,7 +6522,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
 /* ===== Input harga: Auto 000 (otomatis) atau ketik lengkap (manual) ===== */
     let auto000 = true;
     try { auto000 = localStorage.getItem('tb_auto000') !== '0'; } catch (e) {}
-    const RP_IDS = ['hargaBarang', 'modalBarang', 'masterHargaBarang', 'masterHargaLusin', 'masterHargaDus', 'masterModalBarang', 'uangBayar', 'diskonNota'];
+    const RP_IDS = ['hargaSatuanBarang', 'hargaBarang', 'modalBarang', 'masterHargaBarang', 'masterHargaLusin', 'masterHargaDus', 'masterModalBarang', 'uangBayar', 'diskonNota'];
     function rpDigits(v) { return String(v).replace(/\D/g, '').replace(/^0+(?=\d)/, ''); }
     function getRp(id) {
         let el = document.getElementById(id), d = rpDigits(el.value);
@@ -6961,10 +6965,11 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
     function tampilkanHargaNota(unit, manual) {
         let el = document.getElementById('hargaBarang'); if (!el) return;
         if (unit === '' || unit === null || unit === undefined || isNaN(unit)) {
-            el.dataset.unitPrice = ''; el.dataset.manualPrice = ''; setRp('hargaBarang', ''); return;
+            el.dataset.unitPrice = ''; el.dataset.manualPrice = ''; setRp('hargaBarang', ''); setRp('hargaSatuanBarang', ''); let _sh=document.getElementById('simpanHargaSatuan'); if(_sh)_sh.checked=false; return;
         }
         unit = Number(unit);
         el.dataset.unitPrice = String(unit);
+        setRp('hargaSatuanBarang', Math.round(unit * 100) / 100);
         el.dataset.manualPrice = manual ? '1' : '';
         let q = qtyNotaSekarang();
         setRp('hargaBarang', Math.round(q ? q * unit : unit));
@@ -6989,8 +6994,16 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         if (e.target.id === 'jumlahBarang') segarkanHargaDariQty();
         else if (e.target.id === 'hargaBarang') {
             let tampil = getRp('hargaBarang'), q = qtyNotaSekarang();
-            e.target.dataset.unitPrice = isNaN(tampil) ? '' : String(q ? tampil / q : tampil);
+            let unit = isNaN(tampil) ? NaN : (q ? tampil / q : tampil);
+            e.target.dataset.unitPrice = isNaN(unit) ? '' : String(unit);
             e.target.dataset.manualPrice = isNaN(tampil) ? '' : '1';
+            setRp('hargaSatuanBarang', isNaN(unit) ? '' : Math.round(unit * 100) / 100);
+            segarkanPreviewHarga();
+        } else if (e.target.id === 'hargaSatuanBarang') {
+            let unit = getRp('hargaSatuanBarang'), q = qtyNotaSekarang(), el = document.getElementById('hargaBarang');
+            el.dataset.unitPrice = isNaN(unit) ? '' : String(unit);
+            el.dataset.manualPrice = isNaN(unit) ? '' : '1';
+            setRp('hargaBarang', isNaN(unit) ? '' : Math.round(q ? q * unit : unit));
             segarkanPreviewHarga();
         } else if (e.target.id === 'satuanManual') { segarkanQtyBantu(); segarkanHargaDariQty(); }
     });
@@ -7127,7 +7140,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             let hargaMaster = hargaUntukSatuan(mst, satuan);
             if (isNaN(hargaMaster) || Math.round(hargaMaster) === Math.round(harga)) return;
             let terapkan = null, label = satuan || mst.satuan || '';
-            if (sat && sat === satMaster) terapkan = () => { mst.harga = harga; };
+            if (sat && (sat === satMaster || !satMaster)) terapkan = () => { mst.harga = harga; if (!satMaster) mst.satuan = satuan; };
             else if (satMaster === 'kg' && sat === 'gram') terapkan = () => { mst.harga = harga * 1000; };
             else if (satMaster === 'gram' && sat === 'kg') terapkan = () => { mst.harga = harga / 1000; };
             else if (sat === 'lusin') terapkan = () => { mst.hargaLusin = harga; };
@@ -7135,7 +7148,8 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             else if (Array.isArray(mst.varian)) { let vv = mst.varian.find(x => String(x.nama).trim().toLowerCase() === sat); if (vv) terapkan = () => { vv.harga = harga; }; }
             if (!terapkan) return; /* satuan lain: skala harga dasar tidak pasti, jangan tebak */
             let rp = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
-            if (confirm('Harga ' + mst.nama + (label ? ' per ' + label : '') + ' diubah dari harga master ' + rp(hargaMaster) + ' menjadi ' + rp(harga) + '.\n\nSimpan harga baru ini ke master barang?\n\nOK = Simpan ke master (nota berikutnya pakai harga baru)\nBatal = Harga nota ini saja (master tetap ' + rp(hargaMaster) + ')')) {
+            let simpanEl = document.getElementById('simpanHargaSatuan');
+            if (simpanEl && simpanEl.checked) {
                 terapkan();
                 save('tb_master_barang', masterBarang);
                 renderTabelMaster(); renderQuickList();
