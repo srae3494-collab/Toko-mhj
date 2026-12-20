@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-64: Buat Nota barang stok kosong/habis tidak lagi memunculkan notif/confirm dan tetap bisa ditambah ke nota. Versi sebelumnya index-63. -->
 <!-- index-63: kode verifikasi + QR nota online dipaksa tampil di print nota LUNAS maupun BELUM LUNAS (browser & thermal Bluetooth), dengan fallback thermal bila blok verifikasi terlewat. Versi sebelumnya index-62. -->
 <!-- index-62: panel Stok menipis & daftar belanja otomatis dipindah dari tab Barang ke tab Laporan. Versi sebelumnya index-61. -->
 <!-- index-61: Riwayat Upah & keranjang upah buruh bisa print thermal (Bluetooth/browser), teks dibungkus rapi 32/48 kolom tidak kepotong. Versi sebelumnya index-60. -->
@@ -6663,8 +6664,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
                 if (_cls) btn.classList.add(_cls);
                 btn.innerHTML = '<span><span class="qn">' + esc(item.nama) + '</span><span class="qp">Rp ' + item.harga.toLocaleString('id-ID') + (item.satuan ? ' / ' + esc(item.satuan) : '') + '</span>' + infoHargaSatuan(item) + (hgBadge(item, false) ? '<span style="display:block;margin-top:3px">' + hgBadge(item, false) + '</span>' : '') + '</span>' + (_has ? '<span class="qstok"><span class="qbar"><i style="width:' + _pct + '%"></i></span><span class="qs">' + (item.stok <= 0 ? 'Habis' : (_cls === 'low' ? 'Menipis' : 'Tersedia')) + '<small>Stok ' + item.stok + '</small></span></span>' : '');
                 if (item.stok !== undefined && item.stok !== null && item.stok <= (item.min ?? 5)) btn.style.borderColor = '#ef4444';
-                if (item.stok !== undefined && item.stok !== null && item.stok <= 0) { btn.disabled = true; btn.setAttribute('aria-disabled', 'true'); btn.title = 'Stok habis'; }
-                else btn.onclick = () => pilihBarangCepat(item.nama, item.harga, item.modal);
+                btn.onclick = () => pilihBarangCepat(item.nama, item.harga, item.modal); /* index-64: stok habis tetap bisa dipilih */
                 _fragQuick.appendChild(btn);
             });
         });
@@ -7176,11 +7176,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         let mst = cariMaster(nama);
         let modal = getRp('modalBarang');
         if (isNaN(modal)) modal = (mst && mst.modal != null) ? mst.modal : null;
-        if (mst && mst.stok !== undefined && mst.stok !== null) {
-            let dipakai = daftarBelanja.filter((d, di) => di !== editItemIdx && d.nama.toLowerCase() === nama.toLowerCase()).reduce((a, d) => a + stokTerpakai(mst, d.qty !== null ? d.qty : 1, d.satuan), 0);
-            let butuh = stokTerpakai(mst, finalQty !== null ? finalQty : 1, satuan);
-            if (dipakai + butuh > mst.stok + 1e-9 && !confirm(`Stok ${mst.nama} tinggal ${labelStok(mst)}. Tetap tambahkan?`)) return;
-        }
+        /* index-64: stok kosong/kurang tidak memunculkan notif, barang tetap ditambah */
         if (mst && finalQty !== null) tanyaSimpanHargaMaster(mst, satuan, harga);
         let lamaItem = editItemIdx !== null ? daftarBelanja[editItemIdx] : null;
         let samaNama = lamaItem && lamaItem.nama.trim().toLowerCase() === nama.toLowerCase();
@@ -11275,9 +11271,7 @@ var QRCode=req("index"),EC=req("QRErrorCorrectLevel");return {QRCode:QRCode,EC:E
     function tambahDariMaster(item, qty, satuan) {
         if (notaSelesai) resetFormNota(true);
         qty = qty == null ? 1 : qty; satuan = satuan || ''; if (!(qty > 0)) return false;
-        if (item.stok != null && item.stok <= 0) { toast('Stok ' + item.nama + ' habis'); return false; }
-        var dipakai = daftarBelanja.filter(function (d) { return d.nama.toLowerCase() === item.nama.toLowerCase(); }).reduce(function (a, d) { return a + stokTerpakai(item, d.qty !== null ? d.qty : 1, d.satuan); }, 0);
-        if (item.stok != null && dipakai + stokTerpakai(item, qty, satuan) > item.stok + 1e-9) { toast('Stok ' + item.nama + ' tinggal ' + labelStok(item)); return false; }
+        /* index-64: tanpa notif stok kosong/kurang */
         var hg = hargaUntukSatuan(item, satuan);
         var ex = daftarBelanja.find(function (d) { return d.nama.toLowerCase() === item.nama.toLowerCase() && (d.mid == null || String(d.mid) === String(item.id)) && d.harga === hg && d.qty !== null && String(d.satuan || '') === satuan; });
         if (ex) { ex.qty = Math.round((ex.qty + qty) * 1000) / 1000; ex.subtotal = Math.round(ex.qty * ex.harga); if (ex.mid == null && item.id != null) ex.mid = item.id; }
@@ -12776,7 +12770,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
 
     function ambil(m) {
-        if (!m || habis(m)) { toast('Stok ' + (m ? m.nama : 'barang') + ' habis.', 'warn'); return; }
+        if (!m) return; /* index-64: stok habis tetap bisa diambil, tanpa notif */
         pilihBarangCepat(m.nama, m.harga, m.modal);
         if (modeCepat()) tambahItem();
         else { var q = $('jumlahBarang'); if (q) { q.focus(); q.select && q.select(); } }
@@ -12791,7 +12785,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         var n = document.createElement('b'); n.textContent = m.nama;
         var h = document.createElement('span'); h.textContent = rp(m.harga);
         b.appendChild(n); b.appendChild(h);
-        if (habis(m)) b.disabled = true;
         b.addEventListener('click', function () { ambil(m); });
         return b;
     }
