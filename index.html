@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-70: menu Buruh bisa input barang manual yang tidak ada di katalog (nama, qty, satuan, harga barang, upah/barang); otomatis tersimpan ke katalog/master + tarif upah tb_buruh_upah, lain kali tinggal pilih dari katalog Buruh. Termasuk rapikan Buat Nota index-69. Versi sebelumnya index-69. -->
 <!-- index-69: rapikan Buat Nota sesudah rombak index-68 dinilai berantakan: posisi kembali seperti index-67 yang dikenal user (pelanggan di panel belanja, data nota di atas), bar Tambah nempel yang menutupi layar dihapus, input barang manual diberi label jelas "Nama Barang (manual / katalog)" dan selalu terlihat di kartu Tambah Barang, CSS ringkas kecil rapi. Fitur index-68 tetap. Versi sebelumnya index-68. -->
 <!-- index-68: rombak posisi tombol/kolom Buat Nota: pelanggan atas sebaris, cari barang+scan samping, chip terlaris, qty+satuan+angka cepat, harga satuan+subtotal sebaris+toggle simpan kecil, tombol Tambah nempel bawah, belanja+total di atasnya, Simpan/Print/WA muncul sesudah ada barang. Hanya posisi, fitur tetap. Versi sebelumnya index-67. -->
 <!-- index-67: print nota LUNAS TIDAK menampilkan QR + kode verifikasi + teks scan (browser & thermal Bluetooth); nota BELUM LUNAS tetap tampil. Koreksi index-63 yang salah arah. Versi sebelumnya index-65. -->
@@ -5880,7 +5881,21 @@ html body .nf-lunas {
           <div style="display:flex;gap:6px"><input type="text" id="buruhCari" placeholder="Ketik nama barang..." oninput="buruhKatalog()" style="flex:2;min-width:0">
           <input type="number" inputmode="decimal" id="buruhQtyKatalog" value="1" min="0" step="any" title="Jumlah yang ditambahkan" style="flex:1;min-width:0;text-align:center"></div>
           <div style="display:flex;gap:6px;margin-top:6px;align-items:center"><span style="font-size:12px;opacity:.85">Nama grup:</span><input type="text" id="buruhGrupKatalog" value="Katalog" style="flex:1;min-width:0"></div></div>
-        <div id="buruhKatalog"></div>
+        <div class="form-group" id="buruhManualBox" style="border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:8px 10px;margin-top:8px">
+<label>➕ Barang manual (belum ada di katalog):</label>
+<input type="text" id="buruhManualNama" placeholder="Nama barang manual" style="width:100%">
+<div style="display:flex;gap:6px;margin-top:6px">
+<input type="number" inputmode="decimal" id="buruhManualQty" value="1" min="0" step="any" placeholder="Qty" title="Jumlah" style="flex:1;min-width:0;text-align:center">
+<input type="text" id="buruhManualSatuan" placeholder="Satuan (Pcs/Sak/dll)" style="flex:1.4;min-width:0">
+</div>
+<div style="display:flex;gap:6px;margin-top:6px">
+<input type="number" inputmode="numeric" id="buruhManualHarga" placeholder="Harga barang (Rp)" style="flex:1;min-width:0">
+<input type="number" inputmode="numeric" id="buruhManualUpah" placeholder="Upah/barang (Rp)" style="flex:1;min-width:0">
+</div>
+<button type="button" class="btn-cek" style="width:100%;min-height:42px;margin-top:6px;font-weight:800" onclick="buruhTambahManual()">➕ Tambah Manual + Simpan ke Katalog</button>
+<small style="opacity:.8">Otomatis tersimpan: harga ke katalog/master, upah ke tarif buruh. Lain kali tinggal pilih.</small>
+</div>
+<div id="buruhKatalog"></div>
         <h4 style="margin-top:16px">Keranjang Upah</h4>
         <div id="buruhList"></div>
         <div class="total" style="position:sticky;bottom:76px;z-index:5;font-size:20px;font-weight:800;margin:14px 0;padding:12px;border-radius:12px;background:rgba(20,16,8,.92);color:#ffe9ad;text-align:center">Total Upah: Rp <span id="buruhTotal">0</span></div>
@@ -18982,6 +18997,34 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
     }).join(''):'<p>Tidak ada barang cocok.</p>';
   };
   window.buruhTambahKatalog=function(btn){ var q=parseFloat(document.getElementById('buruhQtyKatalog').value)||1; var g=(document.getElementById('buruhGrupKatalog').value||'').trim()||'Katalog'; tambah(btn.getAttribute('data-nama'),btn.getAttribute('data-satuan'),q,g); buruhKeranjang(); };
+  window.buruhTambahManual=function(){
+    var nama=(document.getElementById('buruhManualNama').value||'').trim();
+    var qty=parseFloat(document.getElementById('buruhManualQty').value)||0;
+    var satuan=(document.getElementById('buruhManualSatuan').value||'').trim();
+    var harga=parseFloat(document.getElementById('buruhManualHarga').value)||0;
+    var upah=parseFloat(document.getElementById('buruhManualUpah').value)||0;
+    if(!nama){ alert('Isi nama barang manualnya dulu ya.'); return; }
+    if(!qty){ alert('Isi jumlah (qty) barang manualnya dulu ya.'); return; }
+    /* simpan ke katalog/master */
+    try{
+      if(typeof masterBarang!=='undefined' && Array.isArray(masterBarang)){
+        var ada=masterBarang.find(function(m){ return String(m.nama).toLowerCase()===nama.toLowerCase(); });
+        if(ada){ ada.harga=harga; if(satuan) ada.satuan=satuan; nama=ada.nama; }
+        else { var baru={nama:nama,harga:harga,kategori:'Umum',stok:null,min:5,modal:null}; if(satuan) baru.satuan=satuan; masterBarang.push(baru); }
+        try{ localStorage.setItem('tb_master_barang', JSON.stringify(masterBarang)); }catch(e){}
+        if(typeof renderTabelMaster==='function') renderTabelMaster();
+        if(typeof renderQuickList==='function') renderQuickList();
+      }
+    }catch(e){}
+    /* simpan tarif upah */
+    var um=upahMap(); um[nama]=String(upah); simpanUpahMap(um);
+    var g=(document.getElementById('buruhGrupKatalog').value||'').trim()||'Katalog';
+    tambah(nama,satuan,qty,g);
+    var k=keranjang.find(function(x){ return x.nama===nama && x.grup===g; }); if(k) k.upah=upah;
+    buruhKeranjang(); buruhKatalog();
+    document.getElementById('buruhManualNama').value=''; document.getElementById('buruhManualHarga').value=''; document.getElementById('buruhManualUpah').value='';
+    if(typeof toast==='function') toast('✓ "'+nama+'" tersimpan ke katalog + upah Rp '+rp(upah));
+  };
   window.buruhDariNota=function(){
     var sel=document.getElementById('buruhNota'); if(!sel.value){ alert('Pilih notanya dulu ya.'); return; }
     var t=(typeof riwayatTransaksi!=='undefined'?riwayatTransaksi:[]).find(function(x){ return String(x.id)===String(sel.value); });
