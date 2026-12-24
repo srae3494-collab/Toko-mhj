@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-80: teks Kirim WA upah BURUH (keranjang dan riwayat) menyertakan hasil pembagian sesudah TOTAL UPAH, sebelum Terima kasih: Pembagian total ÷ jumlah buruh masuk (tb_buruh_jumlah_masuk, ditentukan user di blok pembagian) dan Per orang bulat bawah + sisa bila ada. Khusus buruh, teks WA Supir tanpa pembagian, print upah tidak diubah. Versi sebelumnya index-79. -->
 <!-- index-79: blok Pembagian Upah Buruh gampang ditemukan di menu Buruh: di keranjang (dekat Total Upah/Simpan Upah) dan di tiap kartu Riwayat Upah Buruh di bawah Total Upah. Isi jumlah buruh yang masuk (bisa ditentukan user, tersimpan terakhir dipakai tb_buruh_jumlah_masuk, sinkron semua blok), per orang = total dibagi rata bulat bawah + sisa bila ada. Khusus buruh, Supir tidak ikut, internal saja tidak masuk print/WA/nota online. Blok modal Cek Nota index-73 tetap ada. Versi sebelumnya index-78. -->
 <!-- index-78: kotak Barang Manual di menu Buruh & Supir bisa di-minimize/expand dengan tap judulnya (ikon ▾/▸), keadaan tersimpan per menu di localStorage (tb_buruh_manual_min / tb_supir_manual_min), default tampil, isi form yang sudah diketik tidak hilang. Keterangan manual sudah sesuai pemisahan Simpan Upah vs Simpan ke Stok sejak index-77 (tambah manual tidak masuk stok). Versi sebelumnya index-77. -->
 <!-- index-77: Simpan Upah dan Simpan Stok dipisah total (keluhan user). Tambah manual/katalog ke keranjang Buruh/Supir TIDAK lagi otomatis masuk stok/modal; manual hanya ke keranjang + katalog/master (harga) + tarif menu itu, modal manual dibawa ke kolom modal barisnya. Stok/modal hanya berubah bila tap tombol Simpan ke Stok eksplisit per baris (minus kereset, normal ditambah, modal kosong utuh, anti-dobel, satuan beda ditolak, nota pelanggan tanpa tombol). Simpan Upah hanya riwayat upah. Convert dua arah tetap tidak menyentuh stok. Versi sebelumnya index-76. -->
@@ -19296,6 +19297,14 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
     try{ localStorage.setItem('tb_buruh_jumlah_masuk',String(n)); }catch(e){}
     buruhBagiUpdate();
   };
+  /* index-80: baris pembagian untuk teks Kirim WA upah buruh */
+  function buruhBagiWABaris(total){
+    total=Math.round(Number(total)||0);
+    var n=buruhJumlahMasuk();
+    var per=Math.floor(total/n), sisa=total-per*n;
+    return ['👷 Pembagian: Rp '+rp(total)+' ÷ '+n+' orang',
+            'Per orang: *Rp '+rp(per)+'*'+(sisa>0?' (sisa Rp '+rp(sisa)+')':'')];
+  }
   function buruhBagiRiwayatHTML(r){
     var n=buruhJumlahMasuk();
     var total=Math.round(Number(r.total)||0);
@@ -19365,7 +19374,10 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
       baris.push('• '+k.nama+' — '+k.qty+(k.satuan?' '+k.satuan:'')+' x Rp '+rp(k.upah)+' = Rp '+rp(k.qty*k.upah));
     });
     if(gT!==null) baris.push('Subtotal: *Rp '+rp(sub)+'*');
-    baris.push('','━━━━━━━━━━━━━━','💰 *TOTAL UPAH: Rp '+rp(keranjang.reduce(function(a,k){return a+k.qty*k.upah;},0))+'*','','Terima kasih 🙏');
+    var totalUpahWA=keranjang.reduce(function(a,k){return a+k.qty*k.upah;},0);
+    baris.push('','━━━━━━━━━━━━━━','💰 *TOTAL UPAH: Rp '+rp(totalUpahWA)+'*');
+    buruhBagiWABaris(totalUpahWA).forEach(function(x){ baris.push(x); });
+    baris.push('','Terima kasih 🙏');
     return baris.join('\n');
   }
   window.buruhKirimWA=function(){
@@ -19427,7 +19439,9 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
       baris.push('• '+k.nama+' — '+k.qty+(k.satuan?' '+k.satuan:'')+' x Rp '+rp(k.upah)+' = Rp '+rp(k.qty*k.upah));
     });
     if(gT!==null) baris.push('Subtotal: *Rp '+rp(sub)+'*');
-    baris.push('','━━━━━━━━━━━━━━','💰 *TOTAL UPAH: Rp '+rp(r.total)+'*','','Terima kasih 🙏');
+    baris.push('','━━━━━━━━━━━━━━','💰 *TOTAL UPAH: Rp '+rp(r.total)+'*');
+    buruhBagiWABaris(r.total).forEach(function(x){ baris.push(x); });
+    baris.push('','Terima kasih 🙏');
     window.open('https://wa.me/?text='+encodeURIComponent(baris.join('\n')),'_blank');
   };
 
