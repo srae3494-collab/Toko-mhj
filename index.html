@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-78: kotak Barang Manual di menu Buruh & Supir bisa di-minimize/expand dengan tap judulnya (ikon ▾/▸), keadaan tersimpan per menu di localStorage (tb_buruh_manual_min / tb_supir_manual_min), default tampil, isi form yang sudah diketik tidak hilang. Keterangan manual sudah sesuai pemisahan Simpan Upah vs Simpan ke Stok sejak index-77 (tambah manual tidak masuk stok). Versi sebelumnya index-77. -->
 <!-- index-77: Simpan Upah dan Simpan Stok dipisah total (keluhan user). Tambah manual/katalog ke keranjang Buruh/Supir TIDAK lagi otomatis masuk stok/modal; manual hanya ke keranjang + katalog/master (harga) + tarif menu itu, modal manual dibawa ke kolom modal barisnya. Stok/modal hanya berubah bila tap tombol Simpan ke Stok eksplisit per baris (minus kereset, normal ditambah, modal kosong utuh, anti-dobel, satuan beda ditolak, nota pelanggan tanpa tombol). Simpan Upah hanya riwayat upah. Convert dua arah tetap tidak menyentuh stok. Versi sebelumnya index-76. -->
 <!-- index-76: convert dua arah Buruh<->Supir. Supir bisa convert ke Buruh (keranjang + tiap riwayat supir; barang/qty/grup pindah, upah menyesuaikan tarif buruh tersimpan, belum ada pakai tarif supir sebagai titik awal, edit di Buruh tersimpan tb_buruh_upah saja, riwayat supir asal tidak dihapus, keranjang buruh berisi digabung sesudah konfirmasi, convert tidak masuk stok otomatis), simetris dengan Buruh->Supir index-75 yang upahnya menyesuaikan tarif supir. Versi sebelumnya index-75. -->
 <!-- index-75: Upah Buruh bisa convert ke Upah Supir (keranjang + tiap riwayat buruh; barang/qty/grup pindah, tarif awal tarif supir tersimpan atau tarif buruh bila belum ada, edit di Supir tersimpan tb_supir_upah saja, riwayat buruh asal tidak dihapus, keranjang supir berisi digabung sesudah konfirmasi, convert tidak masuk stok otomatis). Menu Buruh juga bisa simpan stok + modal sama seperti Supir index-74 (minus kereset, anti-dobel, nota pelanggan tidak masuk stok). Versi sebelumnya index-74. -->
@@ -5922,7 +5923,8 @@ html body #tabNota .rp-box.m-auto .rp-chip{right:10px}
           <input type="number" inputmode="decimal" id="buruhQtyKatalog" value="1" min="0" step="any" title="Jumlah yang ditambahkan" style="flex:1;min-width:0;text-align:center"></div>
           <div style="display:flex;gap:6px;margin-top:6px;align-items:center"><span style="font-size:12px;opacity:.85">Nama grup:</span><input type="text" id="buruhGrupKatalog" value="Katalog" style="flex:1;min-width:0"></div></div>
         <div class="form-group" id="buruhManualBox" style="border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:8px 10px;margin-top:8px">
-<label>➕ Barang manual (belum ada di katalog):</label>
+<label id="buruhManualJudul" onclick="toggleManualBox('buruh')" title="Tap untuk minimize / tampilkan" style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;min-height:36px;margin:0"><span>➕ Barang manual (belum ada di katalog):</span><span id="buruhManualIkon" style="font-size:18px;font-weight:800;line-height:1">▾</span></label>
+<div id="buruhManualBody">
 <input type="text" id="buruhManualNama" placeholder="Nama barang manual" style="width:100%">
 <div style="display:flex;gap:6px;margin-top:6px">
 <input type="number" inputmode="decimal" id="buruhManualQty" value="1" min="0" step="any" placeholder="Qty" title="Jumlah" style="flex:1;min-width:0;text-align:center">
@@ -5937,6 +5939,7 @@ html body #tabNota .rp-box.m-auto .rp-chip{right:10px}
 </div>
 <button type="button" class="btn-cek" style="width:100%;min-height:42px;margin-top:6px;font-weight:800" onclick="buruhTambahManual()">➕ Tambah Manual ke Keranjang Upah</button>
 <small style="opacity:.8">Tambah manual hanya masuk keranjang upah + harga ke katalog + tarif buruh. <b>Stok &amp; modal TIDAK berubah</b> — stok hanya masuk bila tap 📦 Simpan ke Stok di baris barangnya.</small>
+</div>
 </div>
 <div id="buruhKatalog"></div>
         <h4 style="margin-top:16px">Keranjang Upah</h4>
@@ -5963,7 +5966,8 @@ html body #tabNota .rp-box.m-auto .rp-chip{right:10px}
           <input type="number" inputmode="decimal" id="supirQtyKatalog" value="1" min="0" step="any" title="Jumlah yang ditambahkan" style="flex:1;min-width:0;text-align:center"></div>
           <div style="display:flex;gap:6px;margin-top:6px;align-items:center"><span style="font-size:12px;opacity:.85">Nama grup:</span><input type="text" id="supirGrupKatalog" value="Katalog" style="flex:1;min-width:0"></div></div>
         <div class="form-group" id="supirManualBox" style="border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:8px 10px;margin-top:8px">
-<label>➕ Barang manual (belum ada di katalog):</label>
+<label id="supirManualJudul" onclick="toggleManualBox('supir')" title="Tap untuk minimize / tampilkan" style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;min-height:36px;margin:0"><span>➕ Barang manual (belum ada di katalog):</span><span id="supirManualIkon" style="font-size:18px;font-weight:800;line-height:1">▾</span></label>
+<div id="supirManualBody">
 <input type="text" id="supirManualNama" placeholder="Nama barang manual" style="width:100%">
 <div style="display:flex;gap:6px;margin-top:6px">
 <input type="number" inputmode="decimal" id="supirManualQty" value="1" min="0" step="any" placeholder="Qty" title="Jumlah" style="flex:1;min-width:0;text-align:center">
@@ -5978,6 +5982,7 @@ html body #tabNota .rp-box.m-auto .rp-chip{right:10px}
 </div>
 <button type="button" class="btn-cek" style="width:100%;min-height:42px;margin-top:6px;font-weight:800" onclick="supirTambahManual()">➕ Tambah Manual ke Keranjang Upah</button>
 <small style="opacity:.8">Tambah manual hanya masuk keranjang upah + harga ke katalog + tarif supir. <b>Stok &amp; modal TIDAK berubah</b> — stok hanya masuk bila tap 📦 Simpan ke Stok di baris barangnya.</small>
+</div>
 </div>
 <div id="supirKatalog"></div>
         <h4 style="margin-top:16px">Keranjang Upah</h4>
@@ -19110,6 +19115,23 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
     if(ada){ ada.qty+=qty; }
     else { var um=upahMap(); keranjang.push({nama:nama,satuan:satuan||'',qty:qty,upah:um[nama]!=null?parseFloat(um[nama])||0:0,grup:grup}); }
   }
+  /* index-78: minimize/expand kotak Barang Manual, keadaan per menu */
+  window.applyManualBox=function(menu){
+    var body=document.getElementById(menu+'ManualBody');
+    var ikon=document.getElementById(menu+'ManualIkon');
+    if(!body) return;
+    var min=false;
+    try{ min=localStorage.getItem('tb_'+menu+'_manual_min')==='1'; }catch(e){}
+    body.style.display=min?'none':'';
+    if(ikon) ikon.textContent=min?'▸':'▾';
+  };
+  window.toggleManualBox=function(menu){
+    var min=false;
+    try{ min=localStorage.getItem('tb_'+menu+'_manual_min')==='1'; }catch(e){}
+    try{ localStorage.setItem('tb_'+menu+'_manual_min', min?'0':'1'); }catch(e){}
+    applyManualBox(menu);
+  };
+  try{ applyManualBox('buruh'); applyManualBox('supir'); }catch(e){}
   window.buruhRender=function(){
     var sel=document.getElementById('buruhNota');
     if(sel && typeof riwayatTransaksi!=='undefined'){
@@ -19119,7 +19141,7 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
       }).join('');
       sel.value=kini;
     }
-    buruhKatalog(); buruhKeranjang(); buruhRiwayatRender();
+    applyManualBox('buruh'); buruhKatalog(); buruhKeranjang(); buruhRiwayatRender();
   };
   window.buruhKatalog=function(){
     var box=document.getElementById('buruhKatalog'); if(!box) return;
@@ -19458,7 +19480,7 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
       }).join('');
       sel.value=kini;
     }
-    supirKatalog(); supirKeranjang(); supirRiwayatRender();
+    applyManualBox('supir'); supirKatalog(); supirKeranjang(); supirRiwayatRender();
   };
   window.supirKatalog=function(){
     var box=document.getElementById('supirKatalog'); if(!box) return;
