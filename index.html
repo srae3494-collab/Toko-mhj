@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-79: blok Pembagian Upah Buruh gampang ditemukan di menu Buruh: di keranjang (dekat Total Upah/Simpan Upah) dan di tiap kartu Riwayat Upah Buruh di bawah Total Upah. Isi jumlah buruh yang masuk (bisa ditentukan user, tersimpan terakhir dipakai tb_buruh_jumlah_masuk, sinkron semua blok), per orang = total dibagi rata bulat bawah + sisa bila ada. Khusus buruh, Supir tidak ikut, internal saja tidak masuk print/WA/nota online. Blok modal Cek Nota index-73 tetap ada. Versi sebelumnya index-78. -->
 <!-- index-78: kotak Barang Manual di menu Buruh & Supir bisa di-minimize/expand dengan tap judulnya (ikon ▾/▸), keadaan tersimpan per menu di localStorage (tb_buruh_manual_min / tb_supir_manual_min), default tampil, isi form yang sudah diketik tidak hilang. Keterangan manual sudah sesuai pemisahan Simpan Upah vs Simpan ke Stok sejak index-77 (tambah manual tidak masuk stok). Versi sebelumnya index-77. -->
 <!-- index-77: Simpan Upah dan Simpan Stok dipisah total (keluhan user). Tambah manual/katalog ke keranjang Buruh/Supir TIDAK lagi otomatis masuk stok/modal; manual hanya ke keranjang + katalog/master (harga) + tarif menu itu, modal manual dibawa ke kolom modal barisnya. Stok/modal hanya berubah bila tap tombol Simpan ke Stok eksplisit per baris (minus kereset, normal ditambah, modal kosong utuh, anti-dobel, satuan beda ditolak, nota pelanggan tanpa tombol). Simpan Upah hanya riwayat upah. Convert dua arah tetap tidak menyentuh stok. Versi sebelumnya index-76. -->
 <!-- index-76: convert dua arah Buruh<->Supir. Supir bisa convert ke Buruh (keranjang + tiap riwayat supir; barang/qty/grup pindah, upah menyesuaikan tarif buruh tersimpan, belum ada pakai tarif supir sebagai titik awal, edit di Buruh tersimpan tb_buruh_upah saja, riwayat supir asal tidak dihapus, keranjang buruh berisi digabung sesudah konfirmasi, convert tidak masuk stok otomatis), simetris dengan Buruh->Supir index-75 yang upahnya menyesuaikan tarif supir. Versi sebelumnya index-75. -->
@@ -5945,6 +5946,17 @@ html body #tabNota .rp-box.m-auto .rp-chip{right:10px}
         <h4 style="margin-top:16px">Keranjang Upah</h4>
         <div id="buruhList"></div>
         <div class="total" style="position:sticky;bottom:76px;z-index:5;font-size:20px;font-weight:800;margin:14px 0;padding:12px;border-radius:12px;background:rgba(20,16,8,.92);color:#ffe9ad;text-align:center">Total Upah: Rp <span id="buruhTotal">0</span></div>
+        <div id="buruhBagiBox" style="border:1px solid rgba(212,166,42,.55);border-radius:12px;padding:10px;margin:0 0 12px">
+          <div style="font-size:14px;font-weight:800;margin-bottom:6px">👷 Pembagian Upah Buruh</div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700"><span>Total upah keranjang:</span><span id="buruhBagiTotal">Rp 0</span></div>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+            <label for="buruhBagiJumlah" style="font-size:13px;font-weight:700;flex:1">Buruh yang masuk:</label>
+            <input type="number" inputmode="numeric" id="buruhBagiJumlah" min="1" step="1" value="1" style="width:76px;min-height:42px;text-align:center;font-size:16px;font-weight:800;border-radius:8px;padding:4px 6px;box-sizing:border-box" oninput="buruhBagiHitung(this)">
+            <span style="font-size:13px;font-weight:700">orang</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:800;margin-top:8px"><span>Per orang:</span><span id="buruhBagiPerOrang">Rp 0</span></div>
+          <div id="buruhBagiSisa" style="font-size:12px;margin-top:4px;opacity:.85"></div>
+        </div>
         <button class="btn-cek" style="width:100%;min-height:52px;font-size:16px;font-weight:800" onclick="buruhSimpan()">💾 Simpan Upah</button>
         <small style="display:block;opacity:.8;margin-top:4px">Simpan Upah hanya menyimpan riwayat upah — stok &amp; modal tidak berubah. Stok disimpan terpisah lewat 📦 Simpan ke Stok per barang.</small>
         <button class="btn-cek" style="width:100%;min-height:52px;font-size:16px;font-weight:800;margin-top:8px" onclick="buruhKirimWA()">💬 Kirim WA</button>
@@ -19253,6 +19265,50 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
     buruhKeranjang();
     alert('Barang dari nota '+((typeof noNota==='function'?noNota(t):t.no)||'')+' masuk keranjang. Bisa tambah nota lain lagi.');
   };
+  /* index-79: pembagian upah buruh di keranjang + tiap riwayat, jumlah sinkron & tersimpan */
+  function buruhJumlahMasuk(){
+    var n=1; try{ n=parseInt(localStorage.getItem('tb_buruh_jumlah_masuk'),10)||1; }catch(e){}
+    return n<1?1:n;
+  }
+  function buruhBagiTulis(totalEl, perEl, sisaEl, total, n){
+    total=Math.round(Number(total)||0);
+    var per=Math.floor(total/n), sisa=total-per*n;
+    if(totalEl) totalEl.textContent='Rp '+rp(total);
+    if(perEl) perEl.textContent='Rp '+rp(per);
+    if(sisaEl) sisaEl.textContent=sisa>0?('Sisa Rp '+rp(sisa)+' (dibagi rata dibulatkan ke bawah)'):'';
+  }
+  window.buruhBagiUpdate=function(){
+    var n=buruhJumlahMasuk();
+    var inp=document.getElementById('buruhBagiJumlah');
+    if(inp && document.activeElement!==inp) inp.value=n;
+    var total=keranjang.reduce(function(a,k){ return a+k.qty*k.upah; },0);
+    buruhBagiTulis(document.getElementById('buruhBagiTotal'),document.getElementById('buruhBagiPerOrang'),document.getElementById('buruhBagiSisa'),total,n);
+    var inputs=document.querySelectorAll('.buruh-bagi-jumlah');
+    for(var i=0;i<inputs.length;i++){
+      if(document.activeElement!==inputs[i]) inputs[i].value=n;
+      var id=inputs[i].getAttribute('data-id');
+      buruhBagiTulis(document.getElementById('buruhBagiTotal-'+id),document.getElementById('buruhBagiPerOrang-'+id),document.getElementById('buruhBagiSisa-'+id),parseFloat(inputs[i].getAttribute('data-total'))||0,n);
+    }
+  };
+  window.buruhBagiHitung=function(inp){
+    var n=parseInt(inp&&inp.value,10);
+    if(!n||n<1) n=1;
+    try{ localStorage.setItem('tb_buruh_jumlah_masuk',String(n)); }catch(e){}
+    buruhBagiUpdate();
+  };
+  function buruhBagiRiwayatHTML(r){
+    var n=buruhJumlahMasuk();
+    var total=Math.round(Number(r.total)||0);
+    var per=Math.floor(total/n), sisa=total-per*n;
+    return '<div class="buruh-bagi-box" style="border:1px solid rgba(212,166,42,.55);border-radius:12px;padding:10px;margin-top:10px">'
+      +'<div style="font-size:14px;font-weight:800;margin-bottom:6px">👷 Pembagian Upah Buruh</div>'
+      +'<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700"><span>Total upah:</span><span id="buruhBagiTotal-'+r.id+'">Rp '+rp(total)+'</span></div>'
+      +'<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><label style="font-size:13px;font-weight:700;flex:1">Buruh yang masuk:</label>'
+      +'<input type="number" inputmode="numeric" class="buruh-bagi-jumlah" data-id="'+r.id+'" data-total="'+total+'" min="1" step="1" value="'+n+'" style="width:76px;min-height:42px;text-align:center;font-size:16px;font-weight:800;border-radius:8px;padding:4px 6px;box-sizing:border-box" oninput="buruhBagiHitung(this)">'
+      +'<span style="font-size:13px;font-weight:700">orang</span></div>'
+      +'<div style="display:flex;justify-content:space-between;font-size:16px;font-weight:800;margin-top:8px"><span>Per orang:</span><span id="buruhBagiPerOrang-'+r.id+'">Rp '+rp(per)+'</span></div>'
+      +'<div id="buruhBagiSisa-'+r.id+'" style="font-size:12px;margin-top:4px;opacity:.85">'+(sisa>0?('Sisa Rp '+rp(sisa)+' (dibagi rata dibulatkan ke bawah)'):'')+'</div></div>';
+  }
   window.buruhKeranjang=function(){
     var box=document.getElementById('buruhList'); if(!box) return;
     if(!keranjang.length){ box.innerHTML='<p style="opacity:.8">Keranjang kosong. Tambah dari nota atau katalog di atas.</p>'; }
@@ -19275,6 +19331,7 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
     }
     var total=keranjang.reduce(function(a,k){ return a+k.qty*k.upah; },0);
     var t=document.getElementById('buruhTotal'); if(t) t.textContent=rp(total);
+    buruhBagiUpdate();
     return total;
   };
   window.buruhUbah=function(idx,field,val){
@@ -19283,6 +19340,7 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
     if(field==='upah'){ var um=upahMap(); um[keranjang[idx].nama]=val; simpanUpahMap(um); }
     var total=keranjang.reduce(function(a,k){ return a+k.qty*k.upah; },0);
     document.getElementById('buruhTotal').textContent=rp(total);
+    buruhBagiUpdate();
     var row=document.querySelectorAll('.buruh-row')[idx];
     if(row) row.querySelector('b:last-of-type');
     buruhKeranjangTotalSaja(idx);
@@ -19452,6 +19510,7 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
       +'<div style="display:flex;gap:6px;margin-top:6px"><button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="buruhKirimRiwayat('+r.id+')">💬 Kirim WA</button>'
       +'<button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="buruhPrintRiwayat('+r.id+')">🖨 Print</button></div>'
       +'<div style="display:flex;gap:6px;margin-top:6px"><button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="buruhConvertRiwayat('+r.id+')">🚚 Convert ke Supir</button></div>'
+      +buruhBagiRiwayatHTML(r)
       +'<div id="buruh-rincian-'+r.id+'" style="display:none;margin-top:8px"></div></div>';
     }).join(''):'<p style="opacity:.8">Belum ada upah tersimpan.</p>';
   };
