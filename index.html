@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-72: tambah menu Upah Supir sama persis Buruh (keranjang per nota/katalog/manual, riwayat, WA, print thermal) tapi tarif tb_supir_upah dan riwayat tb_supir_riwayat terpisah dari buruh. Versi sebelumnya index-71. -->
 <!-- index-71: perbaiki teks tumpang tindih kolom harga Auto 000 (chip 000 menimpa placeholder Contoh: 68 karena padding ringkas index-69 menimpa padding-right rp-box); padding kanan semua kolom rp dipulihkan kuat. Versi sebelumnya index-70. -->
 <!-- index-70: menu Buruh bisa input barang manual yang tidak ada di katalog (nama, qty, satuan, harga barang, upah/barang); otomatis tersimpan ke katalog/master + tarif upah tb_buruh_upah, lain kali tinggal pilih dari katalog Buruh. Termasuk rapikan Buat Nota index-69. Versi sebelumnya index-69. -->
 <!-- index-69: rapikan Buat Nota sesudah rombak index-68 dinilai berantakan: posisi kembali seperti index-67 yang dikenal user (pelanggan di panel belanja, data nota di atas), bar Tambah nempel yang menutupi layar dihapus, input barang manual diberi label jelas "Nama Barang (manual / katalog)" dan selalu terlihat di kartu Tambah Barang, CSS ringkas kecil rapi. Fitur index-68 tetap. Versi sebelumnya index-68. -->
@@ -5438,6 +5439,7 @@ html body #tabNota .rp-box.m-auto .rp-chip{right:10px}
         <button class="btn-tab" onclick="switchTab('tabPengaturan', event)"><span class="ic"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2 2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/></svg></span><span>Toko</span></button>
         <button class="btn-tab" onclick="switchTab('tabLaporan', event)"><span class="ic"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg></span><span>Laporan</span></button>
         <button class="btn-tab" onclick="switchTab('tabBuruh', event); if(window.buruhRender) buruhRender();"><span class="ic"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-2a8 8 0 0 1 6-7.7V4h4v2.3A8 8 0 0 1 20 14v2"/><path d="M2 16h20v2a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/><path d="M10 6v4M14 6v4"/></svg></span><span>Buruh</span></button>
+        <button class="btn-tab" onclick="switchTab('tabSupir', event); if(window.supirRender) supirRender();"><span class="ic"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 8h13v8H1z"/><path d="M14 11h4l3 3v2h-7z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M8 18h7"/></svg></span><span>Supir</span></button>
         <button class="btn-tab" onclick="switchTab('tabArsipNota', event)"><span class="ic"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="m8 12 3 3 5-6"/></svg></span><span>Arsip Nota</span></button>
     </div>
     <!-- TAB POTONG STOK: kurangi stok tanpa nota -->
@@ -5878,6 +5880,30 @@ html body #tabNota .rp-box.m-auto .rp-chip{right:10px}
 #tabBuruh .buruh-row input{min-height:36px!important;font-size:13px!important}
 #tabBuruh .btn-cek{min-height:42px!important;font-size:13px!important;border-radius:10px!important}
 #tabBuruh .total{font-size:16px!important;padding:10px!important}
+#tabSupir h4{margin:12px 0 8px;font-size:16px}
+#tabSupir .form-group{margin-bottom:8px}
+#tabSupir .form-group label{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.85;margin-bottom:6px}
+#tabSupir input,#tabSupir select{width:100%;box-sizing:border-box;min-height:42px;padding:8px 10px;border-radius:10px;font-size:14px}
+#tabSupir .supir-row label{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;opacity:.85}
+#tabSupir .supir-row input{min-height:40px;text-align:center;font-weight:700}
+#tabSupir .btn-cek{border-radius:14px}
+#tabSupir{font-size:13px}
+#tabSupir h4{font-size:14px!important;margin:10px 0 6px!important}
+#tabSupir .form-group label{font-size:10px!important;margin-bottom:4px!important}
+#tabSupir input,#tabSupir select{min-height:34px!important;padding:5px 8px!important;font-size:13px!important;border-radius:8px!important}
+#tabSupir .supir-row{padding:6px 8px!important;margin:4px 0!important;border-radius:8px!important}
+#tabSupir .supir-row label{font-size:10px!important}
+#tabSupir .supir-row input{min-height:32px!important;font-size:13px!important}
+#tabSupir .btn-cek{min-height:36px!important;font-size:13px!important;padding:6px 10px!important;border-radius:8px!important}
+#tabSupir .total{font-size:15px!important;padding:8px!important}
+#tabSupir{font-size:13px}
+#tabSupir h4{font-size:15px!important;margin:12px 0 6px!important}
+#tabSupir input,#tabSupir select{min-height:38px!important;padding:7px 10px!important;font-size:14px!important;border-radius:10px!important}
+#tabSupir .supir-row{padding:8px 10px!important;margin:6px 0!important;border-radius:10px!important}
+#tabSupir .supir-row label{font-size:10px!important}
+#tabSupir .supir-row input{min-height:36px!important;font-size:13px!important}
+#tabSupir .btn-cek{min-height:42px!important;font-size:13px!important;border-radius:10px!important}
+#tabSupir .total{font-size:16px!important;padding:10px!important}
 </style>
     <div id="tabBuruh" class="tab-content">
         <h4>👷 Upah Buruh</h4>
@@ -5913,6 +5939,41 @@ html body #tabNota .rp-box.m-auto .rp-chip{right:10px}
         <button class="btn-cek" style="width:100%;min-height:46px;margin-top:8px" onclick="buruhReset()">↺ Kosongkan Keranjang</button>
         <h4 style="margin-top:18px">Riwayat Upah</h4>
         <div id="buruhRiwayat"></div>
+    </div>
+    <div id="tabSupir" class="tab-content">
+        <h4>🚚 Upah Supir</h4>
+        <div class="form-group"><label>Nama supir:</label><input type="text" id="supirNama" placeholder="Nama supir"></div>
+        <div class="form-group"><label>Tambah dari nota (bisa banyak nota):</label>
+          <div style="display:flex;gap:6px"><select id="supirNota" style="flex:1;min-width:0"></select>
+          <button class="btn-cek" style="min-height:48px;font-weight:800" onclick="supirDariNota()">➕ Masukkan</button></div></div>
+        <div class="form-group"><label>Tambah barang dari katalog:</label>
+          <div style="display:flex;gap:6px"><input type="text" id="supirCari" placeholder="Ketik nama barang..." oninput="supirKatalog()" style="flex:2;min-width:0">
+          <input type="number" inputmode="decimal" id="supirQtyKatalog" value="1" min="0" step="any" title="Jumlah yang ditambahkan" style="flex:1;min-width:0;text-align:center"></div>
+          <div style="display:flex;gap:6px;margin-top:6px;align-items:center"><span style="font-size:12px;opacity:.85">Nama grup:</span><input type="text" id="supirGrupKatalog" value="Katalog" style="flex:1;min-width:0"></div></div>
+        <div class="form-group" id="supirManualBox" style="border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:8px 10px;margin-top:8px">
+<label>➕ Barang manual (belum ada di katalog):</label>
+<input type="text" id="supirManualNama" placeholder="Nama barang manual" style="width:100%">
+<div style="display:flex;gap:6px;margin-top:6px">
+<input type="number" inputmode="decimal" id="supirManualQty" value="1" min="0" step="any" placeholder="Qty" title="Jumlah" style="flex:1;min-width:0;text-align:center">
+<input type="text" id="supirManualSatuan" placeholder="Satuan (Pcs/Sak/dll)" style="flex:1.4;min-width:0">
+</div>
+<div style="display:flex;gap:6px;margin-top:6px">
+<input type="number" inputmode="numeric" id="supirManualHarga" placeholder="Harga barang (Rp)" style="flex:1;min-width:0">
+<input type="number" inputmode="numeric" id="supirManualUpah" placeholder="Upah/barang (Rp)" style="flex:1;min-width:0">
+</div>
+<button type="button" class="btn-cek" style="width:100%;min-height:42px;margin-top:6px;font-weight:800" onclick="supirTambahManual()">➕ Tambah Manual + Simpan ke Katalog</button>
+<small style="opacity:.8">Otomatis tersimpan: harga ke katalog/master, upah ke tarif supir. Lain kali tinggal pilih.</small>
+</div>
+<div id="supirKatalog"></div>
+        <h4 style="margin-top:16px">Keranjang Upah</h4>
+        <div id="supirList"></div>
+        <div class="total" style="position:sticky;bottom:76px;z-index:5;font-size:20px;font-weight:800;margin:14px 0;padding:12px;border-radius:12px;background:rgba(20,16,8,.92);color:#ffe9ad;text-align:center">Total Upah: Rp <span id="supirTotal">0</span></div>
+        <button class="btn-cek" style="width:100%;min-height:52px;font-size:16px;font-weight:800" onclick="supirSimpan()">💾 Simpan Upah</button>
+        <button class="btn-cek" style="width:100%;min-height:52px;font-size:16px;font-weight:800;margin-top:8px" onclick="supirKirimWA()">💬 Kirim WA</button>
+        <button class="btn-cek" style="width:100%;min-height:52px;font-size:16px;font-weight:800;margin-top:8px" onclick="supirPrint()">🖨 Print Upah</button>
+        <button class="btn-cek" style="width:100%;min-height:46px;margin-top:8px" onclick="supirReset()">↺ Kosongkan Keranjang</button>
+        <h4 style="margin-top:18px">Riwayat Upah</h4>
+        <div id="supirRiwayat"></div>
     </div>
     <div id="tabLaporan" class="tab-content">
         <h4>Ringkasan Keuangan & Penjualan</h4>
@@ -19237,6 +19298,277 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
       +'<div style="display:flex;gap:6px;margin-top:6px"><button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="buruhKirimRiwayat('+r.id+')">💬 Kirim WA</button>'
       +'<button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="buruhPrintRiwayat('+r.id+')">🖨 Print</button></div>'
       +'<div id="buruh-rincian-'+r.id+'" style="display:none;margin-top:8px"></div></div>';
+    }).join(''):'<p style="opacity:.8">Belum ada upah tersimpan.</p>';
+  };
+})();
+</script>
+<script>
+(function(){
+  var keranjang=[]; var editId=null; /* {nama,satuan,qty,upah,grup} grup = nomor nota / 'Katalog' */
+  function rp(n){ return Math.round(Number(n)||0).toLocaleString('id-ID'); }
+  function escB(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+  function upahMap(){ try{ return JSON.parse(localStorage.getItem('tb_supir_upah')||'{}'); }catch(e){ return {}; } }
+  function simpanUpahMap(m){ try{ localStorage.setItem('tb_supir_upah', JSON.stringify(m)); }catch(e){} }
+  function tambah(nama,satuan,qty,grup){
+    qty=parseFloat(qty)||0; if(!nama||!qty) return;
+    grup=grup||'Katalog';
+    var ada=keranjang.find(function(k){ return k.nama===nama && k.grup===grup; });
+    if(ada){ ada.qty+=qty; }
+    else { var um=upahMap(); keranjang.push({nama:nama,satuan:satuan||'',qty:qty,upah:um[nama]!=null?parseFloat(um[nama])||0:0,grup:grup}); }
+  }
+  window.supirRender=function(){
+    var sel=document.getElementById('supirNota');
+    if(sel && typeof riwayatTransaksi!=='undefined'){
+      var kini=sel.value;
+      sel.innerHTML='<option value="">— Pilih nota —</option>'+riwayatTransaksi.slice(0,100).map(function(t){
+        return '<option value="'+escB(t.id)+'">'+escB((typeof noNota==='function'?noNota(t):t.no)||'')+(t.pemesan?' · '+escB(t.pemesan):'')+' · Rp '+rp(t.total)+'</option>';
+      }).join('');
+      sel.value=kini;
+    }
+    supirKatalog(); supirKeranjang(); supirRiwayatRender();
+  };
+  window.supirKatalog=function(){
+    var box=document.getElementById('supirKatalog'); if(!box) return;
+    var kw=(document.getElementById('supirCari').value||'').toLowerCase();
+    if(!kw){ box.innerHTML=''; return; }
+    var daftar=(typeof masterBarang!=='undefined'?masterBarang:[]).filter(function(m){ return String(m.nama).toLowerCase().indexOf(kw)>=0; }).slice(0,20);
+    box.innerHTML=daftar.length?daftar.map(function(m){
+      return '<button class="btn-cek" style="display:block;width:100%;text-align:left;min-height:48px;margin:6px 0" onclick="supirTambahKatalog(this)" data-nama="'+escB(m.nama)+'" data-satuan="'+escB(m.satuan||'')+'">➕ '+escB(m.nama)+' <span style="opacity:.75">Rp '+rp(m.harga)+(m.satuan?' / '+escB(m.satuan):'')+'</span></button>';
+    }).join(''):'<p>Tidak ada barang cocok.</p>';
+  };
+  window.supirTambahKatalog=function(btn){ var q=parseFloat(document.getElementById('supirQtyKatalog').value)||1; var g=(document.getElementById('supirGrupKatalog').value||'').trim()||'Katalog'; tambah(btn.getAttribute('data-nama'),btn.getAttribute('data-satuan'),q,g); supirKeranjang(); };
+  window.supirTambahManual=function(){
+    var nama=(document.getElementById('supirManualNama').value||'').trim();
+    var qty=parseFloat(document.getElementById('supirManualQty').value)||0;
+    var satuan=(document.getElementById('supirManualSatuan').value||'').trim();
+    var harga=parseFloat(document.getElementById('supirManualHarga').value)||0;
+    var upah=parseFloat(document.getElementById('supirManualUpah').value)||0;
+    if(!nama){ alert('Isi nama barang manualnya dulu ya.'); return; }
+    if(!qty){ alert('Isi jumlah (qty) barang manualnya dulu ya.'); return; }
+    /* simpan ke katalog/master */
+    try{
+      if(typeof masterBarang!=='undefined' && Array.isArray(masterBarang)){
+        var ada=masterBarang.find(function(m){ return String(m.nama).toLowerCase()===nama.toLowerCase(); });
+        if(ada){ ada.harga=harga; if(satuan) ada.satuan=satuan; nama=ada.nama; }
+        else { var baru={nama:nama,harga:harga,kategori:'Umum',stok:null,min:5,modal:null}; if(satuan) baru.satuan=satuan; masterBarang.push(baru); }
+        try{ localStorage.setItem('tb_master_barang', JSON.stringify(masterBarang)); }catch(e){}
+        if(typeof renderTabelMaster==='function') renderTabelMaster();
+        if(typeof renderQuickList==='function') renderQuickList();
+      }
+    }catch(e){}
+    /* simpan tarif upah */
+    var um=upahMap(); um[nama]=String(upah); simpanUpahMap(um);
+    var g=(document.getElementById('supirGrupKatalog').value||'').trim()||'Katalog';
+    tambah(nama,satuan,qty,g);
+    var k=keranjang.find(function(x){ return x.nama===nama && x.grup===g; }); if(k) k.upah=upah;
+    supirKeranjang(); supirKatalog();
+    document.getElementById('supirManualNama').value=''; document.getElementById('supirManualHarga').value=''; document.getElementById('supirManualUpah').value='';
+    if(typeof toast==='function') toast('✓ "'+nama+'" tersimpan ke katalog + upah Rp '+rp(upah));
+  };
+  window.supirDariNota=function(){
+    var sel=document.getElementById('supirNota'); if(!sel.value){ alert('Pilih notanya dulu ya.'); return; }
+    var t=(typeof riwayatTransaksi!=='undefined'?riwayatTransaksi:[]).find(function(x){ return String(x.id)===String(sel.value); });
+    if(!t) return;
+    var grupNota='Nota '+((typeof noNota==='function'?noNota(t):t.no)||'')+(t.pemesan?' · '+t.pemesan:'');
+    (t.items||[]).forEach(function(i){ tambah(i.nama,i.satuan,i.qty,grupNota); });
+    supirKeranjang();
+    alert('Barang dari nota '+((typeof noNota==='function'?noNota(t):t.no)||'')+' masuk keranjang. Bisa tambah nota lain lagi.');
+  };
+  window.supirKeranjang=function(){
+    var box=document.getElementById('supirList'); if(!box) return;
+    if(!keranjang.length){ box.innerHTML='<p style="opacity:.8">Keranjang kosong. Tambah dari nota atau katalog di atas.</p>'; }
+    else {
+      var grupTerakhir=null;
+      box.innerHTML=keranjang.map(function(k,idx){
+        var kepala='';
+        if(k.grup!==grupTerakhir){ grupTerakhir=k.grup; var subGrup=keranjang.filter(function(x){return x.grup===k.grup;}).reduce(function(a,x){return a+x.qty*x.upah;},0); kepala='<div style="display:flex;justify-content:space-between;font-weight:800;margin:16px 0 6px;padding:8px 10px;border-radius:10px;background:rgba(212,166,42,.16)"><span>🧾 '+escB(k.grup||'Katalog')+'</span><span>Rp '+rp(subGrup)+'</span></div>'; }
+        return kepala+'<div class="supir-row" style="border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:8px 10px;margin:6px 0">'
+        +'<b>'+escB(k.nama)+'</b>'+(k.satuan?' <span style="opacity:.75">/ '+escB(k.satuan)+'</span>':'')
+        +'<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:end">'
+        +'<label style="flex:1;min-width:90px">Jumlah<input type="number" inputmode="decimal" value="'+k.qty+'" style="width:100%" oninput="supirUbah('+idx+',\'qty\',this.value)"></label>'
+        +'<label style="flex:1.4;min-width:130px">Upah per barang (Rp)<input type="number" inputmode="numeric" value="'+(k.upah||'')+'" placeholder="0" style="width:100%" oninput="supirUbah('+idx+',\'upah\',this.value)"></label>'
+        +'<button class="btn-cek" style="min-height:44px" onclick="supirHapus('+idx+')">🗑</button></div>'
+        +'<div style="margin-top:6px">Upah: <b>Rp '+rp(k.qty*k.upah)+'</b></div></div>';
+      }).join('');
+    }
+    var total=keranjang.reduce(function(a,k){ return a+k.qty*k.upah; },0);
+    var t=document.getElementById('supirTotal'); if(t) t.textContent=rp(total);
+    return total;
+  };
+  window.supirUbah=function(idx,field,val){
+    keranjang[idx][field]=parseFloat(val)||0;
+    if(field==='upah'){ var um=upahMap(); um[keranjang[idx].nama]=val; simpanUpahMap(um); }
+    var total=keranjang.reduce(function(a,k){ return a+k.qty*k.upah; },0);
+    document.getElementById('supirTotal').textContent=rp(total);
+    var row=document.querySelectorAll('.supir-row')[idx];
+    if(row) row.querySelector('b:last-of-type');
+    supirKeranjangTotalSaja(idx);
+  };
+  function supirKeranjangTotalSaja(idx){
+    var rows=document.querySelectorAll('.supir-row');
+    if(rows[idx]){ var b=rows[idx].querySelectorAll('b'); b[b.length-1].textContent='Rp '+rp(keranjang[idx].qty*keranjang[idx].upah); }
+  }
+  window.supirHapus=function(idx){ keranjang.splice(idx,1); supirKeranjang(); };
+  window.supirReset=function(){ keranjang=[]; supirKeranjang(); };
+  function teksRincian(){
+    var nama=(document.getElementById('supirNama').value||'').trim();
+    var tgl=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+    var baris=['🚚 *UPAH SUPIR*','━━━━━━━━━━━━━━'];
+    if(nama) baris.push('Nama: *'+nama+'*');
+    baris.push('Tanggal: '+tgl,'');
+    var gT=null, sub=0;
+    keranjang.forEach(function(k){
+      if(!k.qty) return;
+      if(k.grup!==gT){ if(gT!==null) baris.push('Subtotal: *Rp '+rp(sub)+'*',''); gT=k.grup; sub=0; baris.push('🧾 *'+(gT||'Katalog')+'*'); }
+      sub+=k.qty*k.upah;
+      baris.push('• '+k.nama+' — '+k.qty+(k.satuan?' '+k.satuan:'')+' x Rp '+rp(k.upah)+' = Rp '+rp(k.qty*k.upah));
+    });
+    if(gT!==null) baris.push('Subtotal: *Rp '+rp(sub)+'*');
+    baris.push('','━━━━━━━━━━━━━━','💰 *TOTAL UPAH: Rp '+rp(keranjang.reduce(function(a,k){return a+k.qty*k.upah;},0))+'*','','Terima kasih 🙏');
+    return baris.join('\n');
+  }
+  window.supirKirimWA=function(){
+    if(!keranjang.length){ alert('Keranjangnya masih kosong.'); return; }
+    window.open('https://wa.me/?text='+encodeURIComponent(teksRincian()),'_blank');
+  };
+  window.supirSalin=function(){
+    if(!keranjang.length){ alert('Keranjangnya masih kosong.'); return; }
+    var teks=teksRincian();
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(teks).then(function(){ alert('Rincian upah tersalin, tinggal tempel di WA.'); }); }
+    else prompt('Salin rincian upah:', teks);
+  };
+  window.supirSimpan=function(){
+    if(!keranjang.length){ alert('Keranjangnya masih kosong.'); return; }
+    var nama=(document.getElementById('supirNama').value||'').trim()||'Supir';
+    var total=keranjang.reduce(function(a,k){return a+k.qty*k.upah;},0);
+    var riw=[]; try{ riw=JSON.parse(localStorage.getItem('tb_supir_riwayat')||'[]'); }catch(e){}
+    if(editId){ var ix=riw.findIndex(function(x){return x.id===editId;}); if(ix>=0){ riw[ix]={id:editId,nama:nama,tanggal:riw[ix].tanggal,items:JSON.parse(JSON.stringify(keranjang)),total:total}; } editId=null; }
+    else riw.unshift({id:Date.now(),nama:nama,tanggal:new Date().toLocaleString('id-ID'),items:JSON.parse(JSON.stringify(keranjang)),total:total});
+    try{ localStorage.setItem('tb_supir_riwayat', JSON.stringify(riw.slice(0,200))); }catch(e){}
+    keranjang=[]; supirKeranjang(); supirRiwayatRender();
+    alert('Upah '+nama+' Rp '+rp(total)+' tersimpan di Riwayat Upah.');
+  };
+  window.supirCekRincian=function(id){
+    var riw=[]; try{ riw=JSON.parse(localStorage.getItem('tb_supir_riwayat')||'[]'); }catch(e){}
+    var r=riw.find(function(x){ return x.id===id; }); if(!r) return;
+    var box=document.getElementById('supir-rincian-'+id); if(!box) return;
+    if(box.style.display!=='none'){ box.style.display='none'; return; }
+    var gT=null; box.innerHTML=(r.items||[]).map(function(k){
+      var kepala=''; if(k.grup&&k.grup!==gT){ gT=k.grup; kepala='<div style="font-weight:800;margin-top:8px">🧾 '+escB(k.grup)+'</div>'; }
+      return kepala+'<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dotted rgba(128,128,128,.4)"><span>'+escB(k.nama)+' — '+k.qty+(k.satuan?' '+escB(k.satuan):'')+' x Rp '+rp(k.upah)+'</span><b>Rp '+rp(k.qty*k.upah)+'</b></div>';
+    }).join('')+'<div style="display:flex;justify-content:space-between;padding:6px 0"><b>Total Upah</b><b>Rp '+rp(r.total)+'</b></div>';
+    box.style.display='block';
+  };
+  window.supirHapusRiwayat=function(id){
+    if(!confirm('Hapus riwayat upah ini?')) return;
+    var riw=[]; try{ riw=JSON.parse(localStorage.getItem('tb_supir_riwayat')||'[]'); }catch(e){}
+    riw=riw.filter(function(x){ return x.id!==id; });
+    try{ localStorage.setItem('tb_supir_riwayat', JSON.stringify(riw)); }catch(e){}
+    supirRiwayatRender();
+  };
+  window.supirEditRiwayat=function(id){
+    var riw=[]; try{ riw=JSON.parse(localStorage.getItem('tb_supir_riwayat')||'[]'); }catch(e){}
+    var r=riw.find(function(x){ return String(x.id)===String(id); }); if(!r){ alert('Riwayat tidak ditemukan.'); return; }
+    keranjang=JSON.parse(JSON.stringify(r.items||[])); editId=r.id;
+    document.getElementById('supirNama').value=r.nama||'';
+    supirKeranjang();
+    document.getElementById('tabSupir').scrollIntoView({behavior:'smooth'});
+    alert('Riwayat upah '+r.nama+' dimuat ke keranjang. Ubah seperlunya, lalu tap Simpan Upah.');
+  };
+  window.supirKirimRiwayat=function(id){
+    var riw=[]; try{ riw=JSON.parse(localStorage.getItem('tb_supir_riwayat')||'[]'); }catch(e){}
+    var r=riw.find(function(x){ return String(x.id)===String(id); }); if(!r) return;
+    var baris=['🚚 *UPAH SUPIR*','━━━━━━━━━━━━━━','Nama: *'+r.nama+'*','Tanggal: '+r.tanggal,''];
+    var gT=null, sub=0;
+    (r.items||[]).forEach(function(k){
+      if(k.grup!==gT){ if(gT!==null) baris.push('Subtotal: *Rp '+rp(sub)+'*',''); gT=k.grup; sub=0; baris.push('🧾 *'+(gT||'Katalog')+'*'); }
+      sub+=k.qty*k.upah;
+      baris.push('• '+k.nama+' — '+k.qty+(k.satuan?' '+k.satuan:'')+' x Rp '+rp(k.upah)+' = Rp '+rp(k.qty*k.upah));
+    });
+    if(gT!==null) baris.push('Subtotal: *Rp '+rp(sub)+'*');
+    baris.push('','━━━━━━━━━━━━━━','💰 *TOTAL UPAH: Rp '+rp(r.total)+'*','','Terima kasih 🙏');
+    window.open('https://wa.me/?text='+encodeURIComponent(baris.join('\n')),'_blank');
+  };
+
+  /* index-61: print thermal upah — teks dibungkus sesuai lebar kertas (32/48 kolom),
+     nama barang panjang turun baris, angka rata kanan, tidak kepotong. */
+  function kolomUpah(){ try{ return localStorage.getItem('tb_bt_kolom')==='48'?48:32; }catch(e){ return 32; } }
+  function bungkusUpah(teks,w,indent){
+    indent=indent||''; var kata=String(teks==null?'':teks).replace(/\s+/g,' ').trim().split(' ').filter(Boolean), out=[], cur=indent;
+    kata.forEach(function(k){
+      while(k.length>w-indent.length){ if(cur.trim()){ out.push(cur); cur=indent; } out.push(indent+k.slice(0,w-indent.length)); k=k.slice(w-indent.length); }
+      if(cur===indent) cur=indent+k;
+      else if(cur.length+1+k.length<=w) cur+=' '+k;
+      else { out.push(cur); cur=indent+k; }
+    });
+    if(cur.trim()||!out.length) out.push(cur);
+    return out;
+  }
+  function kananUpah(kiri,kanan,w){
+    kanan=String(kanan); var sisa=w-kanan.length;
+    if(kiri.length>sisa) return bungkusUpah(kiri,w).concat([new Array(Math.max(0,w-kanan.length)+1).join(' ')+kanan]);
+    return [kiri+new Array(sisa-kiri.length+1).join(' ')+kanan];
+  }
+  function barisPrintUpah(nama,tanggal,items,total,w){
+    var L=[], garis=new Array(w+1).join('-'), gT=null, sub=0;
+    bungkusUpah('Nama: '+(nama||'Supir'),w).forEach(function(x){L.push(x);});
+    bungkusUpah('Tanggal: '+(tanggal||''),w).forEach(function(x){L.push(x);});
+    L.push(garis);
+    (items||[]).forEach(function(k){
+      if(!k.qty) return;
+      if(k.grup!==gT){
+        if(gT!==null){ kananUpah('Subtotal','Rp '+rp(sub),w).forEach(function(x){L.push(x);}); L.push(''); }
+        gT=k.grup; sub=0;
+        bungkusUpah(gT||'Katalog',w).forEach(function(x){L.push(x);});
+      }
+      sub+=k.qty*k.upah;
+      bungkusUpah(k.nama,w).forEach(function(x){L.push(x);});
+      kananUpah('  '+k.qty+(k.satuan?' '+k.satuan:'')+' x '+rp(k.upah),'Rp '+rp(k.qty*k.upah),w).forEach(function(x){L.push(x);});
+    });
+    if(gT!==null) kananUpah('Subtotal','Rp '+rp(sub),w).forEach(function(x){L.push(x);});
+    L.push(garis);
+    kananUpah('TOTAL UPAH','Rp '+rp(total),w).forEach(function(x){L.push(x);});
+    L.push(garis,'','Terima kasih');
+    return L;
+  }
+  function cetakUpahThermal(nama,tanggal,items,total){
+    var w=kolomUpah(), isi=barisPrintUpah(nama,tanggal,items,total,w).join('\n');
+    var fb=function(){
+      var el=document.getElementById('upahPrintArea');
+      if(!el){ el=document.createElement('div'); el.id='upahPrintArea'; document.body.appendChild(el); }
+      var toko=(document.getElementById('namaToko')||{}).value||'';
+      el.innerHTML='<div style="text-align:center;font-weight:800;font-size:15px">'+escB(toko)+'</div>'
+        +'<div style="text-align:center;font-weight:800;font-size:14px;border-bottom:1px dashed #000;padding-bottom:3px;margin-bottom:4px">UPAH SUPIR</div>'
+        +'<div style="white-space:pre-wrap;word-break:break-word">'+escB(isi)+'</div>';
+      document.body.classList.add('cetak-upah');
+      var bersih=function(){ document.body.classList.remove('cetak-upah'); window.removeEventListener('afterprint',bersih); };
+      window.addEventListener('afterprint',bersih); setTimeout(bersih,30000);
+      window.print();
+    };
+    if(!(window.btCetakCatatan && window.btCetakCatatan({judul:'UPAH SUPIR',isi:isi,logo:true,tgl:false,jml:1,tebal:false,tengah:false,besar:false},fb))) fb();
+  }
+  window.supirPrint=function(){
+    if(!keranjang.length){ alert('Keranjangnya masih kosong.'); return; }
+    var nama=(document.getElementById('supirNama').value||'').trim()||'Supir';
+    var tgl=new Date().toLocaleString('id-ID');
+    cetakUpahThermal(nama,tgl,keranjang,keranjang.reduce(function(a,k){return a+k.qty*k.upah;},0));
+  };
+  window.supirPrintRiwayat=function(id){
+    var riw=[]; try{ riw=JSON.parse(localStorage.getItem('tb_supir_riwayat')||'[]'); }catch(e){}
+    var r=riw.find(function(x){ return String(x.id)===String(id); }); if(!r){ alert('Riwayat tidak ditemukan.'); return; }
+    cetakUpahThermal(r.nama,r.tanggal,r.items||[],r.total);
+  };
+  window.supirRiwayatRender=function(){
+    var box=document.getElementById('supirRiwayat'); if(!box) return;
+    var riw=[]; try{ riw=JSON.parse(localStorage.getItem('tb_supir_riwayat')||'[]'); }catch(e){}
+    box.innerHTML=riw.length?riw.slice(0,30).map(function(r){
+      return '<div style="border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:10px;margin:8px 0"><b>'+escB(r.nama)+'</b> · '+escB(r.tanggal)+'<br>Total: <b>Rp '+rp(r.total)+'</b> ('+(r.items||[]).length+' barang)'
+      +'<div style="display:flex;gap:6px;margin-top:8px"><button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="supirCekRincian('+r.id+')">🔍 Cek Rincian</button>'
+      +'<button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="supirEditRiwayat('+r.id+')">✏️ Edit</button>'
+      +'<button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="supirHapusRiwayat('+r.id+')">🗑 Hapus</button></div>'
+      +'<div style="display:flex;gap:6px;margin-top:6px"><button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="supirKirimRiwayat('+r.id+')">💬 Kirim WA</button>'
+      +'<button class="btn-cek" style="flex:1;min-height:46px;font-weight:800" onclick="supirPrintRiwayat('+r.id+')">🖨 Print</button></div>'
+      +'<div id="supir-rincian-'+r.id+'" style="display:none;margin-top:8px"></div></div>';
     }).join(''):'<p style="opacity:.8">Belum ada upah tersimpan.</p>';
   };
 })();
