@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-74: menu Supir bisa simpan barang datang ke stok + modal bila diisi (tombol Simpan ke Stok per baris non-nota, manual langsung masuk); stok minus kereset ke jumlah baru, stok normal ditambah, anti-dobel per baris. Versi sebelumnya index-73. -->
 <!-- index-73: di hasil nota (modal Cek Nota, internal) tambah pembagian upah buruh per orang: total upah buruh nota dari tarif tb_buruh_upah dibagi rata jumlah buruh yang masuk, jumlahnya bisa ditentukan/diisi sendiri user (tersimpan terakhir dipakai). Khusus buruh, tidak tampil di nota pelanggan/WA/online/print. Versi sebelumnya index-72. -->
 <!-- index-72: tambah menu Upah Supir sama persis Buruh (keranjang per nota/katalog/manual, riwayat, WA, print thermal) tapi tarif tb_supir_upah dan riwayat tb_supir_riwayat terpisah dari buruh. Versi sebelumnya index-71. -->
 <!-- index-71: perbaiki teks tumpang tindih kolom harga Auto 000 (chip 000 menimpa placeholder Contoh: 68 karena padding ringkas index-69 menimpa padding-right rp-box); padding kanan semua kolom rp dipulihkan kuat. Versi sebelumnya index-70. -->
@@ -5963,8 +5964,11 @@ html body #tabNota .rp-box.m-auto .rp-chip{right:10px}
 <input type="number" inputmode="numeric" id="supirManualHarga" placeholder="Harga barang (Rp)" style="flex:1;min-width:0">
 <input type="number" inputmode="numeric" id="supirManualUpah" placeholder="Upah/barang (Rp)" style="flex:1;min-width:0">
 </div>
+<div style="display:flex;gap:6px;margin-top:6px">
+<input type="number" inputmode="numeric" id="supirManualModal" placeholder="Modal/barang (Rp, boleh kosong)" style="flex:1;min-width:0">
+</div>
 <button type="button" class="btn-cek" style="width:100%;min-height:42px;margin-top:6px;font-weight:800" onclick="supirTambahManual()">➕ Tambah Manual + Simpan ke Katalog</button>
-<small style="opacity:.8">Otomatis tersimpan: harga ke katalog/master, upah ke tarif supir. Lain kali tinggal pilih.</small>
+<small style="opacity:.8">Otomatis tersimpan: harga ke katalog/master, upah ke tarif supir, qty masuk stok (stok minus kereset ke qty baru), modal tersimpan bila diisi. Lain kali tinggal pilih.</small>
 </div>
 <div id="supirKatalog"></div>
         <h4 style="margin-top:16px">Keranjang Upah</h4>
@@ -19386,20 +19390,55 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
     }).join(''):'<p>Tidak ada barang cocok.</p>';
   };
   window.supirTambahKatalog=function(btn){ var q=parseFloat(document.getElementById('supirQtyKatalog').value)||1; var g=(document.getElementById('supirGrupKatalog').value||'').trim()||'Katalog'; tambah(btn.getAttribute('data-nama'),btn.getAttribute('data-satuan'),q,g); supirKeranjang(); };
+
+  function masterSupir(nama){ if(typeof masterBarang==='undefined'||!Array.isArray(masterBarang)) return null; return masterBarang.find(function(m){ return String(m.nama).toLowerCase()===String(nama).toLowerCase(); })||null; }
+  function simpanMasterSupir(){ try{ localStorage.setItem('tb_master_barang', JSON.stringify(masterBarang)); }catch(e){} if(typeof renderTabelMaster==='function') renderTabelMaster(); if(typeof renderQuickList==='function') renderQuickList(); }
+  /* Masukkan qty barang datang ke stok master. Stok minus -> kereset ke qty baru. Modal hanya diubah bila diisi (modalDiisi true). Return keterangan hasil, atau null bila satuan beda. */
+  function masukStokSupir(m, qty, satuan, modal, modalDiisi){
+    if(m.satuan && satuan && String(m.satuan).toLowerCase()!==String(satuan).toLowerCase()) return null;
+    var lama=(m.stok===null||m.stok===undefined)?null:Number(m.stok);
+    var reset=false;
+    if(lama===null||isNaN(lama)){ m.stok=qty; }
+    else if(lama<0){ m.stok=qty; reset=true; }
+    else { m.stok=Math.round((lama+qty)*10000)/10000; }
+    if(modalDiisi) m.modal=modal;
+    if(!m.satuan && satuan) m.satuan=satuan;
+    return {stok:m.stok, reset:reset, lama:lama};
+  }
+  window.supirSimpanStok=function(idx){
+    var k=keranjang[idx]; if(!k) return;
+    if(String(k.grup||'').indexOf('Nota ')===0){ alert('Barang dari nota pelanggan tidak dimasukkan ke stok.'); return; }
+    var sudah=Number(k.stokSudahMasuk)||0;
+    var selisih=Math.round(((Number(k.qty)||0)-sudah)*10000)/10000;
+    if(selisih<=0){ alert('Baris ini sudah masuk stok semua, tidak disimpan ulang biar tidak dobel.'); return; }
+    var m=masterSupir(k.nama);
+    if(!m){ m={nama:k.nama,harga:0,kategori:'Umum',stok:null,min:5,modal:null}; if(k.satuan) m.satuan=k.satuan; masterBarang.push(m); }
+    var modalDiisi=(k.modalStok!==undefined&&k.modalStok!==null&&String(k.modalStok)!=='');
+    var hasil=masukStokSupir(m, selisih, k.satuan, parseFloat(k.modalStok)||0, modalDiisi);
+    if(!hasil){ k.stokKet='⚠️ Satuan beda dengan master ('+(m.satuan||'-')+'), stok tidak diubah.'; supirKeranjang(); return; }
+    k.stokSudahMasuk=(Number(k.qty)||0);
+    k.stokKet='📦 Sudah masuk stok: stok sekarang '+hasil.stok+(m.satuan?' '+m.satuan:'')+(hasil.reset?' (kereset dari minus '+hasil.lama+')':'')+(modalDiisi?', modal Rp '+rp(m.modal):'');
+    simpanMasterSupir(); supirKeranjang();
+    if(typeof toast==='function') toast('📦 '+k.nama+' masuk stok, sekarang '+hasil.stok);
+  };
   window.supirTambahManual=function(){
     var nama=(document.getElementById('supirManualNama').value||'').trim();
     var qty=parseFloat(document.getElementById('supirManualQty').value)||0;
     var satuan=(document.getElementById('supirManualSatuan').value||'').trim();
     var harga=parseFloat(document.getElementById('supirManualHarga').value)||0;
     var upah=parseFloat(document.getElementById('supirManualUpah').value)||0;
+    var modalEl=document.getElementById('supirManualModal'); var modalDiisi=!!(modalEl&&String(modalEl.value).trim()!==''); var modal=modalDiisi?(parseFloat(modalEl.value)||0):0;
     if(!nama){ alert('Isi nama barang manualnya dulu ya.'); return; }
     if(!qty){ alert('Isi jumlah (qty) barang manualnya dulu ya.'); return; }
     /* simpan ke katalog/master */
     try{
       if(typeof masterBarang!=='undefined' && Array.isArray(masterBarang)){
         var ada=masterBarang.find(function(m){ return String(m.nama).toLowerCase()===nama.toLowerCase(); });
-        if(ada){ ada.harga=harga; if(satuan) ada.satuan=satuan; nama=ada.nama; }
-        else { var baru={nama:nama,harga:harga,kategori:'Umum',stok:null,min:5,modal:null}; if(satuan) baru.satuan=satuan; masterBarang.push(baru); }
+        if(ada && ada.satuan && satuan && String(ada.satuan).toLowerCase()!==satuan.toLowerCase()){ alert('Satuan beda dengan master ('+ada.satuan+'). Samakan satuannya dulu ya, stok tidak diubah.'); return; }
+        var hasilStok=null;
+        if(ada){ ada.harga=harga; nama=ada.nama; hasilStok=masukStokSupir(ada,qty,satuan,modal,modalDiisi); }
+        else { var baru={nama:nama,harga:harga,kategori:'Umum',stok:qty,min:5,modal:modalDiisi?modal:null}; if(satuan) baru.satuan=satuan; masterBarang.push(baru); hasilStok={stok:qty,reset:false,lama:null}; }
+        window.__supirHasilStokManual=hasilStok;
         try{ localStorage.setItem('tb_master_barang', JSON.stringify(masterBarang)); }catch(e){}
         if(typeof renderTabelMaster==='function') renderTabelMaster();
         if(typeof renderQuickList==='function') renderQuickList();
@@ -19409,9 +19448,9 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
     var um=upahMap(); um[nama]=String(upah); simpanUpahMap(um);
     var g=(document.getElementById('supirGrupKatalog').value||'').trim()||'Katalog';
     tambah(nama,satuan,qty,g);
-    var k=keranjang.find(function(x){ return x.nama===nama && x.grup===g; }); if(k) k.upah=upah;
+    var k=keranjang.find(function(x){ return x.nama===nama && x.grup===g; }); if(k){ k.upah=upah; k.stokSudahMasuk=(Number(k.stokSudahMasuk)||0)+qty; var hs=window.__supirHasilStokManual; if(hs) k.stokKet='📦 Sudah masuk stok: stok sekarang '+hs.stok+(satuan?' '+satuan:'')+(hs.reset?' (kereset dari minus '+hs.lama+')':'')+(modalDiisi?', modal Rp '+rp(modal):''); }
     supirKeranjang(); supirKatalog();
-    document.getElementById('supirManualNama').value=''; document.getElementById('supirManualHarga').value=''; document.getElementById('supirManualUpah').value='';
+    document.getElementById('supirManualNama').value=''; document.getElementById('supirManualHarga').value=''; document.getElementById('supirManualUpah').value=''; if(modalEl) modalEl.value='';
     if(typeof toast==='function') toast('✓ "'+nama+'" tersimpan ke katalog + upah Rp '+rp(upah));
   };
   window.supirDariNota=function(){
@@ -19437,7 +19476,10 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
         +'<label style="flex:1;min-width:90px">Jumlah<input type="number" inputmode="decimal" value="'+k.qty+'" style="width:100%" oninput="supirUbah('+idx+',\'qty\',this.value)"></label>'
         +'<label style="flex:1.4;min-width:130px">Upah per barang (Rp)<input type="number" inputmode="numeric" value="'+(k.upah||'')+'" placeholder="0" style="width:100%" oninput="supirUbah('+idx+',\'upah\',this.value)"></label>'
         +'<button class="btn-cek" style="min-height:44px" onclick="supirHapus('+idx+')">🗑</button></div>'
-        +'<div style="margin-top:6px">Upah: <b>Rp '+rp(k.qty*k.upah)+'</b></div></div>';
+        +'<div style="margin-top:6px">Upah: <b>Rp '+rp(k.qty*k.upah)+'</b></div>'
+        +(String(k.grup||'').indexOf('Nota ')===0?'':'<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:end"><label style="flex:1.4;min-width:130px">Modal per barang (Rp, boleh kosong)<input type="number" inputmode="numeric" value="'+(k.modalStok!=null?k.modalStok:'')+'" placeholder="Modal" style="width:100%" oninput="supirUbah('+idx+',\'modalStok\',this.value)"></label><button class="btn-cek" style="min-height:44px;font-weight:800" onclick="supirSimpanStok('+idx+')">📦 Simpan ke Stok</button></div>')
+        +(k.stokKet?'<div style="margin-top:6px;font-size:12px;opacity:.9">'+escB(k.stokKet)+'</div>':'')
+        +'</div>';
       }).join('');
     }
     var total=keranjang.reduce(function(a,k){ return a+k.qty*k.upah; },0);
@@ -19445,6 +19487,7 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
     return total;
   };
   window.supirUbah=function(idx,field,val){
+    if(field==='modalStok'){ keranjang[idx].modalStok=val; return; }
     keranjang[idx][field]=parseFloat(val)||0;
     if(field==='upah'){ var um=upahMap(); um[keranjang[idx].nama]=val; simpanUpahMap(um); }
     var total=keranjang.reduce(function(a,k){ return a+k.qty*k.upah; },0);
