@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-81: harga pecahan khusus Batu Split saja (perintah user 26 Des): 1 pickup Rp980.000, 1/2 pickup Rp500.000 (memang beda, bukan dibagi lurus). Harga khusus tersimpan di master hargaPecahan {'0.5':500000}; garis nota tampil '1/2 Pickup = 500.000' di keranjang/preview/riwayat/WA teks/WA gambar/print/unduhan, bukan 'x 1.000.000' hasil bagi balik. Edit subtotal manual qty 1/2 + toggle simpan katalog memperbarui harga khusus, tidak menimpa master 980. Ganti satuan tidak menimpa harga manual. Harga 1/4 dan 1 1/2 tidak diatur (tetap linear seperti sebelumnya). Versi sebelumnya index-80. -->
 <!-- index-80: teks Kirim WA upah BURUH (keranjang dan riwayat) menyertakan hasil pembagian sesudah TOTAL UPAH, sebelum Terima kasih: Pembagian total ÷ jumlah buruh masuk (tb_buruh_jumlah_masuk, ditentukan user di blok pembagian) dan Per orang bulat bawah + sisa bila ada. Khusus buruh, teks WA Supir tanpa pembagian, print upah tidak diubah. Versi sebelumnya index-79. -->
 <!-- index-79: blok Pembagian Upah Buruh gampang ditemukan di menu Buruh: di keranjang (dekat Total Upah/Simpan Upah) dan di tiap kartu Riwayat Upah Buruh di bawah Total Upah. Isi jumlah buruh yang masuk (bisa ditentukan user, tersimpan terakhir dipakai tb_buruh_jumlah_masuk, sinkron semua blok), per orang = total dibagi rata bulat bawah + sisa bila ada. Khusus buruh, Supir tidak ikut, internal saja tidak masuk print/WA/nota online. Blok modal Cek Nota index-73 tetap ada. Versi sebelumnya index-78. -->
 <!-- index-78: kotak Barang Manual di menu Buruh & Supir bisa di-minimize/expand dengan tap judulnya (ikon ▾/▸), keadaan tersimpan per menu di localStorage (tb_buruh_manual_min / tb_supir_manual_min), default tampil, isi form yang sudah diketik tidak hilang. Keterangan manual sudah sesuai pemisahan Simpan Upah vs Simpan ke Stok sejak index-77 (tambah manual tidak masuk stok). Versi sebelumnya index-77. -->
@@ -6332,7 +6333,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         { nama: "Bataringan", harga: 9500, kategori: "Semen & Bahan" },
         { nama: "Pasir", harga: 480000, kategori: "Semen & Bahan" },
         { nama: "Pasir 1/2", harga: 250000, kategori: "Semen & Bahan" },
-        { nama: "Batu Split", harga: 950000, kategori: "Semen & Bahan" },
+        { nama: "Batu Split", harga: 980000, satuan: "Pickup", hargaPecahan: { "0.5": 500000 }, kategori: "Semen & Bahan" },
         { nama: "Batu Split 1/2", harga: 500000, kategori: "Semen & Bahan" },
         { nama: "Batako", harga: 3500, kategori: "Semen & Bahan" },
         { nama: "Besi 4", harga: 23000, kategori: "Besi" },
@@ -6444,6 +6445,20 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         return berubah;
     }
     if (pastikanIdMaster(true) && localStorage.getItem('tb_master_barang')) { try { localStorage.setItem('tb_master_barang', JSON.stringify(masterBarang)); } catch (e) {} }
+    /* index-81 migrasi sekali: Batu Split 1 pickup 980.000, 1/2 pickup khusus 500.000.
+       Master lama bisa sudah tertimpa 1.000.000 hasil bagi balik subtotal 500.000 / 0,5. */
+    try {
+        if (!localStorage.getItem('tb_harga_pecahan81')) {
+            let _bs = masterBarang.find(m => String(m.nama || '').trim().toLowerCase().replace(/\s+/g, ' ') === 'batu split');
+            if (_bs) {
+                _bs.harga = 980000;
+                if (!_bs.satuan) _bs.satuan = 'Pickup';
+                _bs.hargaPecahan = Object.assign({}, _bs.hargaPecahan || {}, { '0.5': 500000 });
+                if (localStorage.getItem('tb_master_barang')) localStorage.setItem('tb_master_barang', JSON.stringify(masterBarang));
+            }
+            localStorage.setItem('tb_harga_pecahan81', '1');
+        }
+    } catch (e) {}
     let daftarBelanja = [];
     let riwayatTransaksi; try { riwayatTransaksi = JSON.parse(localStorage.getItem('tb_riwayat')); } catch(e) { riwayatTransaksi = null; } if (!Array.isArray(riwayatTransaksi)) riwayatTransaksi = []; riwayatTransaksi = riwayatTransaksi.filter(t => t && typeof t === 'object');
     let pengaturanToko; try { pengaturanToko = JSON.parse(localStorage.getItem('tb_setting')); } catch(e) { pengaturanToko = null; } if (!pengaturanToko || typeof pengaturanToko !== 'object' || Array.isArray(pengaturanToko)) pengaturanToko = {};
@@ -6899,6 +6914,23 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         return String(Math.round(q * 1000) / 1000).replace('.', ',');
     }
     window.fmtQty = fmtQty;
+    /* index-81: harga pecahan khusus per qty (subtotal tetap, bukan harga satuan linear).
+       Hanya terisi untuk Batu Split 1/2 pickup; qty lain tetap linear seperti sebelumnya. */
+    function kunciQtyPecahan(q) { return String(Math.round(Number(q) * 1000) / 1000); }
+    function hargaPecahanKhusus(m, qty, satuan) {
+        if (!m || !m.hargaPecahan || qty === null || qty === undefined) return null;
+        let sat = String(satuan || '').trim().toLowerCase(), satM = String(m.satuan || '').trim().toLowerCase();
+        if (sat && satM && sat !== satM) return null;
+        let v = Number(m.hargaPecahan[kunciQtyPecahan(qty)]);
+        return v > 0 ? v : null;
+    }
+    window.hargaPecahanKhusus = hargaPecahanKhusus;
+    function garisHargaItem(item, mentah) {
+        let sat = mentah ? String(item.satuan || '') : esc(item.satuan || '');
+        if (item.hargaKhusus) return fmtQty(item) + ' ' + sat + ' = ' + Math.round(Number(item.subtotal) || 0).toLocaleString('id-ID');
+        return fmtQty(item) + ' ' + sat + ' x ' + Number(item.harga || 0).toLocaleString('id-ID');
+    }
+    window.garisHargaItem = garisHargaItem;
     function qtyInputTeks(it) {
         if (!it || it.qty === null || it.qty === undefined) return '';
         return fmtQty(it);
@@ -7006,7 +7038,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         perbaruiOpsiSatuanNota(true);
         /* Barang diganti: harga & modal WAJIB ikut barang baru, jangan nyangkut harga barang pertama
            (harga lama bukan harga bawaan barang baru sehingga dulu dianggap ketikan manual). */
-        if (m) { let hb = hargaUntukSatuan(m, document.getElementById('satuanBarang').value); if (!isNaN(hb) && hb > 0) tampilkanHargaNota(hb); setRp('modalBarang', m.modal != null ? m.modal : ''); }
+        if (m) { let hb = hargaUntukSatuan(m, document.getElementById('satuanBarang').value); if (!isNaN(hb) && hb > 0) { tampilkanHargaNota(hb); segarkanHargaDariQty(); } setRp('modalBarang', m.modal != null ? m.modal : ''); }
         else terapkanHargaSatuan(true);
     });
     function simpanSatuanKustom(sat) {
@@ -7113,16 +7145,19 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         if (isNaN(tampil)) { pv.style.display = 'none'; return; }
         pv.style.display = 'block';
         let sat = satuanNotaSekarang(), qtyTeks = document.getElementById('jumlahBarang').value.trim();
-        pv.textContent = (q && q !== 1 && unit > 0)
+        pv.textContent = el.dataset.hargaKhusus === '1'
+            ? '= Rp ' + Math.round(tampil).toLocaleString('id-ID') + ' · ' + qtyTeks + (sat ? ' ' + sat.toLowerCase() : '') + ' harga khusus'
+            : (q && q !== 1 && unit > 0)
             ? '= Rp ' + Math.round(tampil).toLocaleString('id-ID') + ' · ' + qtyTeks + (sat ? ' ' + sat.toLowerCase() : '') + ' × Rp ' + Math.round(unit).toLocaleString('id-ID') + (sat ? '/' + sat.toLowerCase() : '')
             : '= Rp ' + Math.round(tampil).toLocaleString('id-ID');
     }
     function tampilkanHargaNota(unit, manual) {
         let el = document.getElementById('hargaBarang'); if (!el) return;
         if (unit === '' || unit === null || unit === undefined || isNaN(unit)) {
-            el.dataset.unitPrice = ''; el.dataset.manualPrice = ''; setRp('hargaBarang', ''); setRp('hargaSatuanBarang', ''); let _sh=document.getElementById('simpanHargaSatuan'); if(_sh)_sh.checked=false; return;
+            el.dataset.unitPrice = ''; el.dataset.manualPrice = ''; el.dataset.hargaKhusus = ''; setRp('hargaBarang', ''); setRp('hargaSatuanBarang', ''); let _sh=document.getElementById('simpanHargaSatuan'); if(_sh)_sh.checked=false; return;
         }
         unit = Number(unit);
+        el.dataset.hargaKhusus = '';
         el.dataset.unitPrice = String(unit);
         setRp('hargaSatuanBarang', Math.round(unit * 100) / 100);
         el.dataset.manualPrice = manual ? '1' : '';
@@ -7130,10 +7165,28 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         setRp('hargaBarang', Math.round(q ? q * unit : unit));
         segarkanPreviewHarga();
     }
+    /* index-81: tampilkan subtotal harga pecahan khusus; kolom harga satuan tetap harga per 1 satuan master */
+    function tampilkanHargaPecahanKhusus(subtotal, unitMaster, manual) {
+        let el = document.getElementById('hargaBarang'); if (!el) return;
+        el.dataset.hargaKhusus = '1';
+        el.dataset.unitPrice = unitMaster > 0 ? String(unitMaster) : '';
+        el.dataset.manualPrice = manual ? '1' : '';
+        if (unitMaster > 0) setRp('hargaSatuanBarang', Math.round(unitMaster * 100) / 100);
+        setRp('hargaBarang', Math.round(subtotal));
+        segarkanPreviewHarga();
+    }
+    window.tampilkanHargaPecahanKhusus = tampilkanHargaPecahanKhusus;
     function segarkanHargaDariQty() {
         let el = document.getElementById('hargaBarang'); if (!el) return;
         let q = qtyNotaSekarang();
         if (isNaN(q)) return;
+        /* index-81: qty cocok harga pecahan khusus dan harga belum diedit manual -> pakai harga khusus */
+        if (el.dataset.manualPrice !== '1') {
+            let _m = cariMaster(document.getElementById('namaBarang').value);
+            let _khusus = hargaPecahanKhusus(_m, q, satuanNotaSekarang());
+            if (_khusus !== null) { tampilkanHargaPecahanKhusus(_khusus, hargaUntukSatuan(_m, satuanNotaSekarang())); return; }
+            if (el.dataset.hargaKhusus === '1') { let _u = Number(el.dataset.unitPrice); if (_u > 0) { tampilkanHargaNota(_u); return; } }
+        }
         let unit = Number(el.dataset.unitPrice);
         if (!(unit > 0)) {
             let tampil = getRp('hargaBarang');
@@ -7149,6 +7202,19 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         if (e.target.id === 'jumlahBarang') segarkanHargaDariQty();
         else if (e.target.id === 'hargaBarang') {
             let tampil = getRp('hargaBarang'), q = qtyNotaSekarang();
+            let _m = cariMaster(document.getElementById('namaBarang').value);
+            let _khusus = (!isNaN(tampil) && q) ? hargaPecahanKhusus(_m, q, satuanNotaSekarang()) : null;
+            if (_khusus !== null) {
+                /* index-81: edit subtotal qty khusus; harga satuan tetap master, bukan tampil/qty */
+                let _u = hargaUntukSatuan(_m, satuanNotaSekarang());
+                e.target.dataset.hargaKhusus = '1';
+                e.target.dataset.unitPrice = _u > 0 ? String(_u) : '';
+                e.target.dataset.manualPrice = '1';
+                if (_u > 0) setRp('hargaSatuanBarang', Math.round(_u * 100) / 100);
+                segarkanPreviewHarga();
+                return;
+            }
+            e.target.dataset.hargaKhusus = '';
             let unit = isNaN(tampil) ? NaN : (q ? tampil / q : tampil);
             e.target.dataset.unitPrice = isNaN(unit) ? '' : String(unit);
             e.target.dataset.manualPrice = isNaN(tampil) ? '' : '1';
@@ -7156,6 +7222,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             segarkanPreviewHarga();
         } else if (e.target.id === 'hargaSatuanBarang') {
             let unit = getRp('hargaSatuanBarang'), q = qtyNotaSekarang(), el = document.getElementById('hargaBarang');
+            el.dataset.hargaKhusus = '';
             el.dataset.unitPrice = isNaN(unit) ? '' : String(unit);
             el.dataset.manualPrice = isNaN(unit) ? '' : '1';
             setRp('hargaBarang', isNaN(unit) ? '' : Math.round(q ? q * unit : unit));
@@ -7168,6 +7235,9 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
     function terapkanHargaSatuan(paksa) {
         let namaEl = document.getElementById('namaBarang'), selEl = document.getElementById('satuanBarang');
         if (!namaEl || !selEl) return;
+        /* index-81: harga yang sudah diedit manual tidak ditimpa saat satuan diganti */
+        let _hargaEl = document.getElementById('hargaBarang');
+        if (_hargaEl && _hargaEl.dataset.manualPrice === '1') { segarkanQtyBantu(); return; }
         let m = cariMaster(namaEl.value);
         if (!m) return;
         let sat = selEl.value, sekarang = hargaSatuanForm();
@@ -7178,6 +7248,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         let baru = hargaUntukSatuan(m, sat);
         if (!isNaN(baru) && baru > 0) {
             tampilkanHargaNota(baru);
+            segarkanHargaDariQty(); /* index-81: qty 1/2 pickup ikut harga khusus */
             if (typeof toast === 'function' && (sat === 'Lusin' || sat === 'Box' || sat === 'Dus') && baru !== Number(m.harga)) toast('Harga per ' + sat.toLowerCase() + ': Rp ' + baru.toLocaleString('id-ID'));
         }
     }
@@ -7288,9 +7359,21 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
     document.addEventListener('input', function (e) { if (e.target && e.target.id === 'namaBarang') { clearTimeout(_tSaran); _tSaran = setTimeout(renderSaranNama, 150); } });
     /* Harga nota diubah dari harga master -> tanya: simpan ke master atau nota saja.
        Satuan lusin/box/varian/kg-gram diperbarui di field master yang sesuai. */
-    function tanyaSimpanHargaMaster(mst, satuan, harga) {
+    function tanyaSimpanHargaMaster(mst, satuan, harga, qty, subtotal) {
         try {
             if (!mst || !(harga > 0)) return;
+            /* index-81: qty harga pecahan khusus -> simpan ke hargaPecahan saja, master utuh */
+            let _khusus = hargaPecahanKhusus(mst, qty, satuan);
+            if (_khusus !== null) {
+                let _simpanEl = document.getElementById('simpanHargaSatuan');
+                if (_simpanEl && _simpanEl.checked && Math.round(subtotal) !== Math.round(_khusus)) {
+                    mst.hargaPecahan[kunciQtyPecahan(qty)] = Math.round(subtotal);
+                    save('tb_master_barang', masterBarang);
+                    renderTabelMaster(); renderQuickList();
+                    if (typeof toast === 'function') toast('✓ Harga khusus ' + mst.nama + ' diperbarui jadi Rp ' + Math.round(subtotal).toLocaleString('id-ID'));
+                }
+                return;
+            }
             let sat = String(satuan || '').trim().toLowerCase(), satMaster = String(mst.satuan || '').trim().toLowerCase();
             let hargaMaster = hargaUntukSatuan(mst, satuan);
             if (isNaN(hargaMaster) || Math.round(hargaMaster) === Math.round(harga)) return;
@@ -7322,7 +7405,9 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         let satuanSelect = document.getElementById('satuanBarang').value;
         let satuan = satuanSelect === 'Manual' ? document.getElementById('satuanManual').value.trim() : satuanSelect;
         let hargaTampil = getRp('hargaBarang');
-        let harga = qty !== null ? hargaTampil / qty : hargaTampil;
+        let _mstAwal = cariMaster(nama);
+        let _khususAwal = qty !== null ? hargaPecahanKhusus(_mstAwal, qty, satuan) : null;
+        let harga = _khususAwal !== null ? hargaUntukSatuan(_mstAwal, satuan) : (qty !== null ? hargaTampil / qty : hargaTampil);
         if (!nama) nama = "-";
         if (isNaN(harga) || harga <= 0) {
             alert('Mohon isi harga / subtotal barang dengan benar!');
@@ -7346,10 +7431,11 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         let modal = getRp('modalBarang');
         if (isNaN(modal)) modal = (mst && mst.modal != null) ? mst.modal : null;
         /* index-64: stok kosong/kurang tidak memunculkan notif, barang tetap ditambah */
-        if (mst && finalQty !== null) tanyaSimpanHargaMaster(mst, satuan, harga);
+        if (mst && finalQty !== null) tanyaSimpanHargaMaster(mst, satuan, harga, finalQty, subtotal);
         let lamaItem = editItemIdx !== null ? daftarBelanja[editItemIdx] : null;
         let samaNama = lamaItem && lamaItem.nama.trim().toLowerCase() === nama.toLowerCase();
         let itemBaru = { nama, qty: finalQty, satuan, harga, subtotal, modal, faktor: mst ? faktorSatuan(mst, satuan) : (samaNama && lamaItem.faktor ? lamaItem.faktor : 1) };
+        if (_khususAwal !== null) itemBaru.hargaKhusus = 1; /* index-81 */
         let midBaru = (samaNama && lamaItem.mid != null && lamaItem.mid !== '') ? lamaItem.mid : (mst && mst.id != null ? mst.id : null);
         if (midBaru != null && midBaru !== '') itemBaru.mid = midBaru;
         if (editItemIdx !== null) { daftarBelanja[editItemIdx] = itemBaru; editItemIdx = null; ubahTombolTambah(); } else daftarBelanja.push(itemBaru);
@@ -7387,7 +7473,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             subtotalAll += item.subtotal;
             let displayNama = item.nama === "-" ? "<i>(Tanpa Nama)</i>" : `<b>${esc(item.nama)}</b>`;
             let displayQtySatuan = item.qty !== null ? `${fmtQty(item)} ${esc(item.satuan)}` : `-`;
-            let subInfo = item.qty !== null ? `<div class="sub">${displayQtySatuan} × ${item.harga.toLocaleString('id-ID')}</div>` : `<div class="sub">tanpa qty</div>`;
+            let subInfo = item.qty !== null ? `<div class="sub">${garisHargaItem(item).replace(' x ', ' × ')}</div>` : `<div class="sub">tanpa qty</div>`;
             tbody.insertAdjacentHTML('beforeend', `
                 <tr>
                     <td data-label="Barang" class="c-nama"><div class="nm">${displayNama}</div>${subInfo}</td>
@@ -7573,7 +7659,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             }
             htmlItem += `<div style="display: flex; justify-content: space-between; padding-left: 2px; font-size: 11px; font-weight: bold; margin-bottom: 2px;">`;
             if (item.qty !== null) {
-                htmlItem += `<span>${fmtQty(item)} ${esc(item.satuan)} x ${item.harga.toLocaleString('id-ID')}</span>`;
+                htmlItem += `<span>${garisHargaItem(item)}</span>`;
             } else {
                 htmlItem += `<span>Subtotal / Item</span>`;
             }
@@ -7672,7 +7758,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             htmlItem += `<div class="p-item">`;
             if (item.nama !== "-") htmlItem += `<div style="font-size:16px;">${esc(item.nama)}</div>`;
             htmlItem += `<div class="p-row" style="font-size:13px; padding-left:2px;">`;
-            htmlItem += item.qty !== null ? `<span>${fmtQty(item)} ${esc(item.satuan)} x ${item.harga.toLocaleString('id-ID')}</span>` : `<span>Subtotal / Item</span>`;
+            htmlItem += item.qty !== null ? `<span>${garisHargaItem(item)}</span>` : `<span>Subtotal / Item</span>`;
             htmlItem += `<span>${item.subtotal.toLocaleString('id-ID')}</span></div></div>`;
         });
         document.getElementById('pDaftarItem').innerHTML = htmlItem;
@@ -7805,7 +7891,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
             subtotalAll += item.subtotal;
             if(item.nama !== "-") teks += `*${item.nama}*\n`;
             if(item.qty !== null) {
-                teks += `  ${fmtQty(item)} ${item.satuan} x ${item.harga.toLocaleString('id-ID')} = *${item.subtotal.toLocaleString('id-ID')}*\n\n`;
+                teks += item.hargaKhusus ? `  ${fmtQty(item)} ${item.satuan} = *${item.subtotal.toLocaleString('id-ID')}*\n\n` : `  ${fmtQty(item)} ${item.satuan} x ${item.harga.toLocaleString('id-ID')} = *${item.subtotal.toLocaleString('id-ID')}*\n\n`;
             } else {
                 teks += `  Subtotal = *${item.subtotal.toLocaleString('id-ID')}*\n\n`;
             }
@@ -7938,7 +8024,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
                 wrapMono(item.nama, 38).forEach(baris => { ctx.font = "bold 14px NotaMono, 'Liberation Mono', 'Courier New', monospace"; ctx.fillText(baris, 15, currentY); currentY += 22; });
             }
             ctx.font = "bold 12px NotaMono, 'Liberation Mono', 'Courier New', monospace";
-            let descText = item.qty !== null ? `   ${fmtQty(item)} ${item.satuan} x ${item.harga.toLocaleString('id-ID')}` : `   (Nominal Langsung)`;
+            let descText = item.qty !== null ? '   ' + garisHargaItem(item, true) : `   (Nominal Langsung)`;
             ctx.fillText(descText, 15, currentY);
             ctx.textAlign = "right";
             ctx.font = "bold 13px NotaMono, 'Liberation Mono', 'Courier New', monospace";
@@ -8332,7 +8418,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
         (trx.items || []).forEach(item => {
             if (item.nama && item.nama !== '-') teks += `*${item.nama}*\n`;
             if (item.qty !== null && item.qty !== undefined) {
-                teks += `   ${fmtQty(item)} ${item.satuan || ''} × ${_rpWa(item.harga)} = *${_rpWa(item.subtotal)}*\n`;
+                teks += item.hargaKhusus ? `   ${fmtQty(item)} ${item.satuan || ''} = *${_rpWa(item.subtotal)}*\n` : `   ${fmtQty(item)} ${item.satuan || ''} × ${_rpWa(item.harga)} = *${_rpWa(item.subtotal)}*\n`;
             } else {
                 teks += `   Subtotal = *${_rpWa(item.subtotal)}*\n`;
             }
@@ -8697,7 +8783,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
                 ctx.textAlign = 'left';
                 if (it.nama !== '-') wrapMono(it.nama, 38).forEach(b => { ctx.font = 'bold 14px ' + BR; ctx.fillText(b, 15, y); y += 22; });
                 ctx.font = 'bold 12px ' + BR;
-                ctx.fillText(it.qty !== null && it.qty !== undefined ? `   ${fmtQty(it)} ${it.satuan} x ${(it.harga || 0).toLocaleString('id-ID')}` : '   (Nominal Langsung)', 15, y);
+                ctx.fillText(it.qty !== null && it.qty !== undefined ? '   ' + garisHargaItem(it, true) : '   (Nominal Langsung)', 15, y);
                 ctx.textAlign = 'right'; ctx.font = 'bold 13px ' + BR;
                 ctx.fillText((it.subtotal || 0).toLocaleString('id-ID'), W - 15, y); y += 34;
             });
@@ -9157,6 +9243,7 @@ body { width: 100%; padding: 4mm 2mm; box-sizing: border-box; font: bold 14px/1.
             else if (lamaItem.hargaLama != null) { data.hargaLama = lamaItem.hargaLama; data.hargaUbah = lamaItem.hargaUbah; }
             /* deteksi kenaikan harga modal */
             if (lamaItem.modalLama != null) { data.modalLama = lamaItem.modalLama; data.modalUbah = lamaItem.modalUbah; data.modalDilihat = lamaItem.modalDilihat; }
+            if (lamaItem.hargaPecahan) data.hargaPecahan = lamaItem.hargaPecahan; /* index-81 */
             if (data.modal != null && lamaItem.modal != null) { let ml = { modal: lamaItem.modal, nama: data.nama }; mdTandai(ml, data.modal); if (ml.modalUbah) { data.modalLama = ml.modalLama; data.modalUbah = ml.modalUbah; data.modalDilihat = ml.modalDilihat; } }
         }
         if (editMasterIdx !== null) { data.id = masterBarang[editMasterIdx].id; masterBarang[editMasterIdx] = data; } else masterBarang.push(data);
@@ -9665,6 +9752,7 @@ body { width: 100%; padding: 4mm 2mm; box-sizing: border-box; font: bold 14px/1.
                 hargaDus: Number(m.hargaDus) > 0 ? Number(m.hargaDus) : null,
                 isiBox: Number(m.isiBox) > 0 ? Number(m.isiBox) : null,
                 isiBoxSatuan: m.isiBoxSatuan || '',
+                hargaPecahan: m.hargaPecahan ? JSON.parse(JSON.stringify(m.hargaPecahan)) : null,
                 varian: Array.isArray(m.varian) ? JSON.parse(JSON.stringify(m.varian)) : [] };
         });
         var satuanKustom = [];
@@ -9705,7 +9793,7 @@ body { width: 100%; padding: 4mm 2mm; box-sizing: border-box; font: bold 14px/1.
             if (b.harga !== undefined && (versi2 || Number(b.harga) > 0)) m.harga = Number(b.harga) || 0;
             if (b.satuan !== undefined && (versi2 || b.satuan)) m.satuan = b.satuan || '';
             if (b.modal !== undefined && (versi2 || b.modal != null)) m.modal = b.modal;
-            ['hargaLusin','hargaDus','isiBox','isiBoxSatuan','varian'].forEach(function (k) {
+            ['hargaLusin','hargaDus','isiBox','isiBoxSatuan','varian','hargaPecahan'].forEach(function (k) {
                 if (b[k] === undefined) return;
                 if (b[k] === null || b[k] === '' || b[k] === 0 || (Array.isArray(b[k]) && !b[k].length)) delete m[k];
                 else m[k] = JSON.parse(JSON.stringify(b[k]));
@@ -11460,7 +11548,9 @@ var QRCode=req("index"),EC=req("QRErrorCorrectLevel");return {QRCode:QRCode,EC:E
         if (!sat) { sel.value = ''; man.style.display = 'none'; man.value = ''; }
         else if (opt) { sel.value = opt.value; man.style.display = 'none'; man.value = ''; }
         else { sel.value = 'Manual'; man.style.display = 'block'; man.value = sat; }
-        tampilkanHargaNota(it.qty !== null ? it.harga : it.subtotal); setRp('modalBarang', it.modal != null ? it.modal : '');
+        if (it.hargaKhusus && window.tampilkanHargaPecahanKhusus) tampilkanHargaPecahanKhusus(it.subtotal, it.harga);
+        else tampilkanHargaNota(it.qty !== null ? it.harga : it.subtotal);
+        setRp('modalBarang', it.modal != null ? it.modal : '');
         perbaruiOpsiSatuanNota(false);
         ubahTombolTambah();
         $('namaBarang').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -11478,7 +11568,7 @@ var QRCode=req("index"),EC=req("QRErrorCorrectLevel");return {QRCode:QRCode,EC:E
         qty = qty == null ? 1 : qty; satuan = satuan || ''; if (!(qty > 0)) return false;
         /* index-64: tanpa notif stok kosong/kurang */
         var hg = hargaUntukSatuan(item, satuan);
-        var ex = daftarBelanja.find(function (d) { return d.nama.toLowerCase() === item.nama.toLowerCase() && (d.mid == null || String(d.mid) === String(item.id)) && d.harga === hg && d.qty !== null && String(d.satuan || '') === satuan; });
+        var ex = daftarBelanja.find(function (d) { return !d.hargaKhusus && d.nama.toLowerCase() === item.nama.toLowerCase() && (d.mid == null || String(d.mid) === String(item.id)) && d.harga === hg && d.qty !== null && String(d.satuan || '') === satuan; });
         if (ex) { ex.qty = Math.round((ex.qty + qty) * 1000) / 1000; ex.subtotal = Math.round(ex.qty * ex.harga); if (ex.mid == null && item.id != null) ex.mid = item.id; }
         else daftarBelanja.push({ nama: item.nama, qty: qty, satuan: satuan, harga: hg, subtotal: Math.round(hg * qty), modal: item.modal != null ? item.modal : null, mid: item.id, faktor: faktorSatuan(item, satuan) });
         updateTabel();
