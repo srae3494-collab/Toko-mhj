@@ -11,6 +11,7 @@
   window.setInterval = function (f, t) { var a = Array.prototype.slice.call(arguments); if (typeof t === 'number' && t >= 3000) a[1] = t * 2; return si.apply(window, a); };
 } catch (e) {} })();
 </script>
+<!-- index-82: tombol Ekspor ke Upah Buruh di tiap kartu Riwayat nota (perintah user 26 Des): barang nota masuk keranjang Buruh grup per nota (nomor+pembeli, subtotal grup) tarif buruh tersimpan, lalu pindah tab Buruh; keranjang berisi minta konfirmasi gabung biar tidak dobel diam-diam; stok tidak disentuh. Versi sebelumnya index-81. -->
 <!-- index-81: harga pecahan khusus Batu Split saja (perintah user 26 Des): 1 pickup Rp980.000, 1/2 pickup Rp500.000 (memang beda, bukan dibagi lurus). Harga khusus tersimpan di master hargaPecahan {'0.5':500000}; garis nota tampil '1/2 Pickup = 500.000' di keranjang/preview/riwayat/WA teks/WA gambar/print/unduhan, bukan 'x 1.000.000' hasil bagi balik. Edit subtotal manual qty 1/2 + toggle simpan katalog memperbarui harga khusus, tidak menimpa master 980. Ganti satuan tidak menimpa harga manual. Harga 1/4 dan 1 1/2 tidak diatur (tetap linear seperti sebelumnya). Versi sebelumnya index-80. -->
 <!-- index-80: teks Kirim WA upah BURUH (keranjang dan riwayat) menyertakan hasil pembagian sesudah TOTAL UPAH, sebelum Terima kasih: Pembagian total ÷ jumlah buruh masuk (tb_buruh_jumlah_masuk, ditentukan user di blok pembagian) dan Per orang bulat bawah + sisa bila ada. Khusus buruh, teks WA Supir tanpa pembagian, print upah tidak diubah. Versi sebelumnya index-79. -->
 <!-- index-79: blok Pembagian Upah Buruh gampang ditemukan di menu Buruh: di keranjang (dekat Total Upah/Simpan Upah) dan di tiap kartu Riwayat Upah Buruh di bawah Total Upah. Isi jumlah buruh yang masuk (bisa ditentukan user, tersimpan terakhir dipakai tb_buruh_jumlah_masuk, sinkron semua blok), per orang = total dibagi rata bulat bawah + sisa bila ada. Khusus buruh, Supir tidak ikut, internal saja tidak masuk print/WA/nota online. Blok modal Cek Nota index-73 tetap ada. Versi sebelumnya index-78. -->
@@ -3596,6 +3597,7 @@ html[data-theme="putih"] #tabelRiwayat .rw-kurang, html[data-theme="putih"] .rw-
   html body #tabelRiwayat td.c-aksi .aksi { display: flex; flex-wrap: wrap; gap: 6px; max-width: none; justify-content: stretch; margin: 0; }
   html body #tabelRiwayat td.c-aksi .aksi > button { flex: 1 1 calc(33.3% - 6px); min-height: 40px; padding: 0 8px; font-size: 13px; }
   html body #tabelRiwayat td.c-aksi .aksi > .btn-edit, html body #tabelRiwayat td.c-aksi .aksi > .btn-danger { flex: 1 1 calc(50% - 6px); }
+  html body #tabelRiwayat td.c-aksi .aksi > .btn-ekspor-buruh { flex: 1 1 100%; }
 }
 @media (min-width: 1100px) {
   html body #tabelRiwayat tr.rw-tgl td { padding: 14px 10px 6px !important; }
@@ -8171,6 +8173,7 @@ window.mhWitaNow=function(){var d=new Date(Date.now()+8*3600000);return{h:d.getU
                         ${!lunas ? `<button type="button" class="btn-lunas-rw" title="Konfirmasi lunas cepat" onclick="tandaiLunasRiwayat(${trx.id})"><span class="bl-ic" aria-hidden="true">✓</span><span>Tandai Lunas</span>${trx.kekurangan ? `<span class="bl-sisa">· sisa ${rp(trx.kekurangan)}</span>` : ''}</button>` : ''}
                         <button class="btn-edit" title="Edit / Retur barang" onclick="editTransaksi(${trx.id})">✏️ Edit</button>
                         <button class="btn-danger" onclick="hapusRiwayatItem(${trx.id})">Hapus</button>
+                        <button type="button" class="btn-cek btn-ekspor-buruh" title="Masukkan barang nota ini ke keranjang Upah Buruh" onclick="eksporNotaKeBuruh(${trx.id})">👷 Ekspor ke Upah Buruh</button>
                     </div></td>
                 </tr>`);
         });
@@ -19355,6 +19358,30 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
     (t.items||[]).forEach(function(i){ tambah(i.nama,i.satuan,i.qty,grupNota); });
     buruhKeranjang();
     alert('Barang dari nota '+((typeof noNota==='function'?noNota(t):t.no)||'')+' masuk keranjang. Bisa tambah nota lain lagi.');
+  };
+  /* index-82: ekspor langsung dari kartu Riwayat nota ke keranjang Buruh.
+     Grup per nota sama persis buruhDariNota; tarif dari tb_buruh_upah lewat tambah().
+     Keranjang berisi -> konfirmasi gabung dulu (ekspor ulang tidak dobel diam-diam).
+     Stok tidak disentuh: barang grup 'Nota ...' juga tanpa tombol Simpan ke Stok. */
+  window.eksporNotaKeBuruh=function(id){
+    var t=(typeof riwayatTransaksi!=='undefined'?riwayatTransaksi:[]).find(function(x){ return String(x.id)===String(id); });
+    if(!t){ alert('Nota tidak ditemukan.'); return false; }
+    var items=(t.items||[]).filter(function(i){ return i&&i.nama&&(parseFloat(i.qty)||0); });
+    if(!items.length){ alert('Nota ini tidak ada barangnya.'); return false; }
+    var no=(typeof noNota==='function'?noNota(t):t.no)||'';
+    var grupNota='Nota '+no+(t.pemesan?' · '+t.pemesan:'');
+    var sudahAda=keranjang.some(function(k){ return k.grup===grupNota; });
+    if(keranjang.length && !confirm(sudahAda
+      ? 'Nota '+no+' sudah ada di keranjang Buruh. Ekspor lagi akan MENAMBAH jumlahnya (gabung). Lanjut gabung?'
+      : 'Keranjang Buruh masih ada isinya ('+keranjang.length+' barang). Gabungkan barang nota '+no+' ke keranjang Buruh yang ada? Tap Batal kalau tidak jadi ekspor.')) return false;
+    items.forEach(function(i){ tambah(i.nama,i.satuan,i.qty,grupNota); });
+    editId=null;
+    if(typeof switchTab==='function') switchTab('tabBuruh');
+    buruhRender();
+    var tab=document.getElementById('tabBuruh'); if(tab&&tab.scrollIntoView) tab.scrollIntoView({behavior:'smooth'});
+    if(typeof toast==='function') toast('👷 '+items.length+' barang nota '+no+' masuk keranjang Upah Buruh');
+    else alert('👷 '+items.length+' barang nota '+no+' masuk keranjang Upah Buruh.');
+    return true;
   };
   /* index-79: pembagian upah buruh di keranjang + tiap riwayat, jumlah sinkron & tersimpan */
   function buruhJumlahMasuk(){
