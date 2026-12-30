@@ -12,6 +12,7 @@
 } catch (e) {} })();
 </script>
 <!-- index-83: upah pecahan Buruh khusus 1/2 Pickup (perintah user 26 Des): Pasir 1 pickup Rp25.000, 1/2 pickup Rp13.000 khusus; Batu Split 1 pickup Rp50.000, 1/2 pickup Rp25.000 khusus. Tarif khusus tersimpan per barang+qty (tb_buruh_upah_pecahan), edit 13.000/25.000 di baris 1/2 tidak menimpa tarif penuh dan sebaliknya; migrasi sekali memperbaiki tarif penuh yang tertimpa (Pasir 13.000->25.000, Batu Split 25.000->50.000). Qty tampil 1/2 bukan 0,5; garis khusus tampil "= Rp ..." bukan kali, di keranjang/riwayat-cek/WA keranjang+riwayat/print thermal/modal pembagian. Supir & harga nota tidak diubah; 1/4 dan 1 1/2 tidak diatur. Versi sebelumnya index-82. -->
+<!-- index-84: tombol melayang Scan Barcode & Print (perintah user 30 Des): selalu terlihat di layar terkait, kontekstual per tab (Barang: scanMaster + cetak label; Buat Nota: scanNota + cetak nota; Potong Stok: scan potong stok; Buruh/Supir: print upah), sembunyi saat modal/auth terbuka, tidak menutupi navigasi bawah. Versi sebelumnya index-83. -->
 <!-- index-82: tombol Ekspor ke Upah Buruh di tiap kartu Riwayat nota (perintah user 26 Des): barang nota masuk keranjang Buruh grup per nota (nomor+pembeli, subtotal grup) tarif buruh tersimpan, lalu pindah tab Buruh; keranjang berisi minta konfirmasi gabung biar tidak dobel diam-diam; stok tidak disentuh. Versi sebelumnya index-81. -->
 <!-- index-81: harga pecahan khusus Batu Split saja (perintah user 26 Des): 1 pickup Rp980.000, 1/2 pickup Rp500.000 (memang beda, bukan dibagi lurus). Harga khusus tersimpan di master hargaPecahan {'0.5':500000}; garis nota tampil '1/2 Pickup = 500.000' di keranjang/preview/riwayat/WA teks/WA gambar/print/unduhan, bukan 'x 1.000.000' hasil bagi balik. Edit subtotal manual qty 1/2 + toggle simpan katalog memperbarui harga khusus, tidak menimpa master 980. Ganti satuan tidak menimpa harga manual. Harga 1/4 dan 1 1/2 tidak diatur (tetap linear seperti sebelumnya). Versi sebelumnya index-80. -->
 <!-- index-80: teks Kirim WA upah BURUH (keranjang dan riwayat) menyertakan hasil pembagian sesudah TOTAL UPAH, sebelum Terima kasih: Pembagian total ÷ jumlah buruh masuk (tb_buruh_jumlah_masuk, ditentukan user di blok pembagian) dan Per orang bulat bawah + sisa bila ada. Khusus buruh, teks WA Supir tanpa pembagian, print upah tidak diubah. Versi sebelumnya index-79. -->
@@ -20075,6 +20076,70 @@ function rapikan(){
 }
 document.addEventListener('DOMContentLoaded',rapikan);
 if(document.readyState!=='loading')rapikan();
+})();
+</script>
+
+<!-- ===== index-84: tombol melayang Scan Barcode & Print ===== -->
+<style id="mhFab84css">
+#mhFab84{position:fixed;right:10px;bottom:calc(158px + env(safe-area-inset-bottom,0px));z-index:9400;display:none;flex-direction:column;gap:10px;pointer-events:none}
+#mhFab84.tampil{display:flex}
+#mhFab84 button{pointer-events:auto;width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,215,0,.85);background:linear-gradient(160deg,#3a2c07,#171106);color:#ffd700;box-shadow:0 8px 22px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+#mhFab84 button:active{transform:scale(.92)}
+#mhFab84 .fab-ic{font-size:20px;line-height:1}
+#mhFab84 .fab-tx{font-size:9px;font-weight:800;letter-spacing:.4px;line-height:1.1;color:#ffe98a}
+#mhFab84Scan{background:linear-gradient(160deg,#0d7a3e,#064d26);border-color:rgba(120,255,170,.9);color:#eafff1}
+#mhFab84Scan .fab-tx{color:#c9ffe0}
+@media(min-width:768px){#mhFab84{right:18px;bottom:24px}}
+@media print{#mhFab84{display:none!important}}
+</style>
+<script id="mhFab84js">
+(function(){
+  var wrap=document.createElement('div');wrap.id='mhFab84';wrap.setAttribute('aria-label','Tombol cepat scan dan print');
+  wrap.innerHTML='<button type="button" id="mhFab84Scan" aria-label="Scan Barcode"><span class="fab-ic">📷</span><span class="fab-tx">SCAN</span></button>'+
+                 '<button type="button" id="mhFab84Print" aria-label="Print"><span class="fab-ic">🖨</span><span class="fab-tx">PRINT</span></button>';
+  document.body.appendChild(wrap);
+  var btnScan=document.getElementById('mhFab84Scan'),btnPrint=document.getElementById('mhFab84Print');
+  function tabAktif(){var el=document.querySelector('.tab-content.active');return el?el.id:'';}
+  function modalTerbuka(){
+    if(document.querySelector('.m2.open'))return true;
+    var ids=['authGate','lockScreen','modalCekNota'];
+    for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(e&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden')return true;}
+    return false;
+  }
+  var PETA={
+    tabMaster:{scan:1,print:1,labelPrint:'Print Label'},
+    tabNota:{scan:1,print:1,labelPrint:'Print Nota'},
+    tabPotongStok:{scan:1,print:0},
+    tabBuruh:{scan:0,print:1,labelPrint:'Print Upah Buruh'},
+    tabSupir:{scan:0,print:1,labelPrint:'Print Upah Supir'}
+  };
+  function segarkan(){
+    var t=tabAktif(),cfg=PETA[t];
+    if(!cfg||modalTerbuka()||!document.body.hasAttribute('data-role')){wrap.classList.remove('tampil');return;}
+    btnScan.style.display=cfg.scan?'':'none';
+    btnPrint.style.display=cfg.print?'':'none';
+    if(cfg.labelPrint)btnPrint.setAttribute('aria-label',cfg.labelPrint);
+    wrap.classList.add('tampil');
+  }
+  btnScan.addEventListener('click',function(){
+    var t=tabAktif();
+    if(t==='tabMaster'&&typeof window.scanMaster==='function')window.scanMaster();
+    else if(t==='tabPotongStok'&&typeof window.potongStokScan==='function')window.potongStokScan();
+    else if(typeof window.scanNota==='function')window.scanNota();
+    setTimeout(segarkan,60);
+  });
+  btnPrint.addEventListener('click',function(){
+    var t=tabAktif();
+    if(t==='tabMaster'&&typeof window.bukaLabel==='function')window.bukaLabel();
+    else if(t==='tabNota'){var b=document.getElementById('btnCetakNota');if(b)b.click();}
+    else if(t==='tabBuruh'&&typeof window.buruhPrint==='function')window.buruhPrint();
+    else if(t==='tabSupir'&&typeof window.supirPrint==='function')window.supirPrint();
+    setTimeout(segarkan,60);
+  });
+  document.addEventListener('click',function(){setTimeout(segarkan,80);},true);
+  setInterval(segarkan,600);
+  segarkan();
+  window.__mhFab84Segarkan=segarkan;
 })();
 </script>
 </body>
