@@ -14,7 +14,7 @@
 <!-- index-83: upah pecahan Buruh khusus 1/2 Pickup (perintah user 26 Des): Pasir 1 pickup Rp25.000, 1/2 pickup Rp13.000 khusus; Batu Split 1 pickup Rp50.000, 1/2 pickup Rp25.000 khusus. Tarif khusus tersimpan per barang+qty (tb_buruh_upah_pecahan), edit 13.000/25.000 di baris 1/2 tidak menimpa tarif penuh dan sebaliknya; migrasi sekali memperbaiki tarif penuh yang tertimpa (Pasir 13.000->25.000, Batu Split 25.000->50.000). Qty tampil 1/2 bukan 0,5; garis khusus tampil "= Rp ..." bukan kali, di keranjang/riwayat-cek/WA keranjang+riwayat/print thermal/modal pembagian. Supir & harga nota tidak diubah; 1/4 dan 1 1/2 tidak diatur. Versi sebelumnya index-82. -->
 <!-- index-84: tombol melayang Scan Barcode & Print (perintah user 30 Des): selalu terlihat di layar terkait, kontekstual per tab (Barang: scanMaster + cetak label; Buat Nota: scanNota + cetak nota; Potong Stok: scan potong stok; Buruh/Supir: print upah), sembunyi saat modal/auth terbuka, tidak menutupi navigasi bawah. Versi sebelumnya index-83. -->
 <!-- index-85: tombol Print melayang langsung print tanpa konfirmasi/menu perantara (koreksi user 30 Des): Barang cetak label barang di form langsung (tanpa modal Cetak Label & QR), Buat Nota cetak nota langsung melewati modal Barang per Halaman + potong kertas (semua barang satu jalan, pengaturan per halaman user dipulihkan), Buruh/Supir print upah langsung. Tombol Scan dan tombol print lama tidak berubah. Versi sebelumnya index-84. -->
-<!-- index-86: hasil print ada border rapi di sekeliling isi (permintaan user 30 Des): nota, label Barang, dan upah Buruh/Supir berbingkai di cetak browser maupun thermal Bluetooth langsung; isi thermal menyempit 4 kolom agar border tidak memotong teks/QR, logo & QR thermal diberi garis sisi. Tombol print lama memakai jalur render yang sama sehingga bordernya konsisten. Versi sebelumnya index-85. -->
+<!-- index-87: border HANYA di label harga (koreksi scope user 30 Des), nota & upah kembali tanpa border seperti index-85. Border label diperkuat: digambar terakhir sebagai balok hitam tebal 6px inset 12px dari tepi kertas (index-86 inset 4px garis 4px terlalu mepet tepi sehingga sisi/bawah kepotong margin printer thermal), ada ruang putih di bawah border agar garis bawah keluar dari printer, cetak browser border 3px dengan margin. Versi sebelumnya index-86. -->
 <!-- index-82: tombol Ekspor ke Upah Buruh di tiap kartu Riwayat nota (perintah user 26 Des): barang nota masuk keranjang Buruh grup per nota (nomor+pembeli, subtotal grup) tarif buruh tersimpan, lalu pindah tab Buruh; keranjang berisi minta konfirmasi gabung biar tidak dobel diam-diam; stok tidak disentuh. Versi sebelumnya index-81. -->
 <!-- index-81: harga pecahan khusus Batu Split saja (perintah user 26 Des): 1 pickup Rp980.000, 1/2 pickup Rp500.000 (memang beda, bukan dibagi lurus). Harga khusus tersimpan di master hargaPecahan {'0.5':500000}; garis nota tampil '1/2 Pickup = 500.000' di keranjang/preview/riwayat/WA teks/WA gambar/print/unduhan, bukan 'x 1.000.000' hasil bagi balik. Edit subtotal manual qty 1/2 + toggle simpan katalog memperbarui harga khusus, tidak menimpa master 980. Ganti satuan tidak menimpa harga manual. Harga 1/4 dan 1 1/2 tidak diatur (tetap linear seperti sebelumnya). Versi sebelumnya index-80. -->
 <!-- index-80: teks Kirim WA upah BURUH (keranjang dan riwayat) menyertakan hasil pembagian sesudah TOTAL UPAH, sebelum Terima kasih: Pembagian total ÷ jumlah buruh masuk (tb_buruh_jumlah_masuk, ditentukan user di blok pembagian) dan Per orang bulat bawah + sisa bila ada. Khusus buruh, teks WA Supir tanpa pembagian, print upah tidak diubah. Versi sebelumnya index-79. -->
@@ -5420,13 +5420,13 @@ html body .rp-box input::placeholder{opacity:.55}
 html body #tabNota .rp-chip{font-size:12.5px}
 html body #tabNota .rp-box.m-auto .rp-chip{right:10px}
 </style>
-<style id="index86BorderPrint">
-/* index-86: border di sekeliling hasil print (nota/label/upah), isi diberi jarak dari garis */
+<style id="index87BorderLabel">
+/* index-87: border hanya label harga; pratinjau ikut solid agar terlihat sebelum cetak */
+.lb-prev .lbl{border:3px solid #000}
 @media print{
-  html body #printArea{border:2px solid #000!important;padding:8px 7px 12px!important;left:2px!important;right:2px!important;width:auto!important}
-  html body .lbl{border:2px solid #000!important;margin:2px!important;padding:8px 6px 10px!important;width:auto!important}
-  html body .lbl.pg{border-bottom:2px solid #000!important}
-  html body #upahPrintArea{border:2px solid #000!important;padding:8px 7px 12px!important;left:2px!important;right:2px!important;width:auto!important}
+  html body #labelArea{padding:4px!important;box-sizing:border-box!important}
+  html body .lbl{border:3px solid #000!important;margin:4px!important;padding:10px 8px 12px!important;width:auto!important}
+  html body .lbl.pg{border-bottom:3px solid #000!important}
 }
 </style>
 </head>
@@ -11708,7 +11708,7 @@ var QRCode=req("index"),EC=req("QRErrorCorrectLevel");return {QRCode:QRCode,EC:E
         /* Font sans-serif tebal (lebih tegas di kertas thermal); kode barcode memakai monospace yang jelas bedanya 0/O dan 1/I */
         var MONO = '"Roboto", "Segoe UI", "Helvetica Neue", Arial, "Liberation Sans", sans-serif';
         var CODE = '"Roboto Mono", "DejaVu Sans Mono", Consolas, "Courier New", monospace';
-        var full = window.btLebarPx ? window.btLebarPx() : 384, pad = 20, maxW = full - 2 * pad; /* index-86: pad lebih lebar untuk border label */
+        var full = window.btLebarPx ? window.btLebarPx() : 384, pad = 26, maxW = full - 2 * pad; /* index-87: isi di dalam border label */
         var fN = '800 28px ' + MONO, fK = 'bold 26px ' + CODE, LH = 34;
         var m = document.createElement('canvas').getContext('2d'), lines = [], cur = '';
         m.font = fN;
@@ -11732,20 +11732,28 @@ var QRCode=req("index"),EC=req("QRErrorCorrectLevel");return {QRCode:QRCode,EC:E
         var kf = 26; m.font = 'bold ' + kf + 'px ' + CODE; try { m.letterSpacing = '2px'; } catch (e) {}
         while (kf > 14 && m.measureText(it.kode).width > maxW) { kf -= 1; m.font = 'bold ' + kf + 'px ' + CODE; }
         fK = 'bold ' + kf + 'px ' + CODE;
-        var bc = barcodeCanvas(it.kode, full - 44, 96), H = 16 + lines.length * LH + (pf + 12) + (hi.ket ? 30 : 0) + bc.height + 34 + 16; /* index-86: barcode di dalam border */
+        var bc = barcodeCanvas(it.kode, full - 60, 96), H = 24 + lines.length * LH + (pf + 12) + (hi.ket ? 30 : 0) + bc.height + 44 + 28; /* index-87: ruang border atas + putih di bawah border */
         var c = document.createElement('canvas'); c.width = full; c.height = H;
         var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, full, H); g.fillStyle = '#000'; g.textAlign = 'center'; g.textBaseline = 'top';
-        g.strokeStyle = '#000'; g.lineWidth = 4; g.strokeRect(4, 4, full - 8, H - 8); /* index-86: border label */
         /* teks digambar + diberi garis tipis supaya lebih pekat & mudah dibaca di printer thermal */
         g.strokeStyle = '#000'; g.lineJoin = 'round';
         var tulis = function (t, x, yy, lw) { g.lineWidth = lw; g.fillText(t, x, yy); g.strokeText(t, x, yy); };
-        var y = 16; g.font = fN; /* index-86: mulai di bawah garis border atas */
+        var y = 24; g.font = fN; /* index-87: mulai di bawah garis border atas */
         lines.forEach(function (l) { tulis(l, full / 2, y, 1); y += LH; });
         g.font = fP; tulis(tp, full / 2, y, 1.6); y += pf + 12;
         if (hi.ket) { g.font = '700 22px ' + MONO; tulis(hi.ket, full / 2, y - 4, 0.8); y += 30; }
         g.drawImage(bc, Math.round((full - bc.width) / 2), y); y += bc.height + 4;
         g.font = fK; try { g.letterSpacing = '2px'; } catch (e) {}
         tulis(it.kode, full / 2 + 1, y, 0.8);
+        /* index-87: border label digambar TERAKHIR sebagai balok hitam tebal 6px,
+           inset 12px dari tepi kertas agar tidak kepotong margin printer thermal;
+           garis bawah berhenti 28px sebelum ujung kanvas supaya ikut keluar printer. */
+        g.fillStyle = '#000';
+        var bx = 12, by = 10, bw = full - 24, bh = H - 38, bt = 6;
+        g.fillRect(bx, by, bw, bt);                 /* atas */
+        g.fillRect(bx, by + bh - bt, bw, bt);       /* bawah */
+        g.fillRect(bx, by, bt, bh);                 /* kiri */
+        g.fillRect(bx + bw - bt, by, bt, bh);       /* kanan */
         return c;
     }
     window.cetakLabel = function () {
@@ -12370,9 +12378,7 @@ var QRCode=req("index"),EC=req("QRErrorCorrectLevel");return {QRCode:QRCode,EC:E
                 }
                 if (!ada) return null;
                 y += 14 * k; garisHias(g, y, W, k); y += 14 * k;
-                var hasilKop = potong(cv, W, y);
-                if (o.border) { var hgK = hasilKop.getContext('2d'); hgK.fillStyle = '#000'; hgK.fillRect(2, 0, 3, hasilKop.height); hgK.fillRect(W - 5, 0, 3, hasilKop.height); } /* index-86: garis sisi border */
-                return hasilKop;
+                return potong(cv, W, y);
             } catch (e) { return null; }
         }
         function ctJudulCanvas(o) {
@@ -12383,9 +12389,7 @@ var QRCode=req("index"),EC=req("QRErrorCorrectLevel");return {QRCode:QRCode,EC:E
                 g.font = '800 ' + Math.round(sz) + 'px ' + FONT_CT;
                 wrapSeimbang(g, o.judul, W - 28 * k).forEach(function (x) { y += lh; g.fillText(x, W / 2, y - lh * 0.22); });
                 y += 8 * k; garisGanda(g, Math.round(y), W, k); y += 16 * k;
-                var hasilJudul = potong(cv, W, y);
-                if (o.border) { var hgJ = hasilJudul.getContext('2d'); hgJ.fillStyle = '#000'; hgJ.fillRect(2, 0, 3, hasilJudul.height); hgJ.fillRect(W - 5, 0, 3, hasilJudul.height); } /* index-86: garis sisi border */
-                return hasilJudul;
+                return potong(cv, W, y);
             } catch (e) { return null; }
         }
         function ctFootCanvas(o) {
@@ -12395,9 +12399,7 @@ var QRCode=req("index"),EC=req("QRErrorCorrectLevel");return {QRCode:QRCode,EC:E
                 garisHias(g, y, W, k); y += 12 * k;
                 g.font = '500 ' + Math.round(21 * k) + 'px ' + FONT_CT;
                 y += 26 * k; g.fillText(teksTanggal(), W / 2, y - 6 * k); y += 8 * k;
-                var hasilKaki = potong(cv, W, y);
-                if (o.border) { var hgF = hasilKaki.getContext('2d'); hgF.fillStyle = '#000'; hgF.fillRect(2, 0, 3, hasilKaki.height); hgF.fillRect(W - 5, 0, 3, hasilKaki.height); } /* index-86: garis sisi border */
-                return hasilKaki;
+                return potong(cv, W, y);
             } catch (e) { return null; }
         }
         window.ctKopCanvas = ctKopCanvas; window.ctJudulCanvas = ctJudulCanvas; window.ctFootCanvas = ctFootCanvas;
@@ -16411,7 +16413,7 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
   function feedBaris() { var v = ls('tb_bt_feed'); v = (v === null || v === '') ? 1 : Number(v); return v >= 0 && v <= 6 ? Math.floor(v) : 1; }
   function logoOn() { return ls('tb_bt_logo') !== '0'; }
   /* Logo toko -> bitmap hitam-putih (perintah GS v 0). Dilebarkan sepenuh kertas supaya selalu pas di tengah. */
-  function logoBytes(border) { /* index-86: border=true memberi garis sisi kiri-kanan logo */
+  function logoBytes() {
     try {
       var im = $('pLogoToko'); if (!im || !im.complete || !im.naturalWidth) return null;
       var full = kolom() === 48 ? 576 : 384, lw = full - 24, lh = Math.max(8, Math.round(lw * im.naturalHeight / im.naturalWidth));
@@ -16419,7 +16421,6 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
       var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, full, lh);
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
       g.drawImage(im, (full - lw) / 2, 0, lw, lh);
-      if (border) { g.fillStyle = '#000'; g.fillRect(2, 0, 3, lh); g.fillRect(full - 5, 0, 3, lh); }
       var px = g.getImageData(0, 0, full, lh).data, bpr = full / 8, out = [], y0, y, xb, k, h, by, i;
       for (y0 = 0; y0 < lh; y0 += 64) {          /* dikirim per pita 64 baris agar tidak melebihi memori printer */
         h = Math.min(64, lh - y0);
@@ -16627,25 +16628,6 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
     function pasangQrThermal() {
       var qrTeks = root.dataset && root.dataset.qrVerif;
       if (!qrTeks || qrTerpasang) return;
-      /* index-86: QR digambar dari kanvas nota (skala 2x utuh, modul tidak berubah)
-         agar garis sisi border bisa ikut di kiri-kanan QR; bila kanvas kosong/gagal,
-         jatuh ke QR native printer seperti sebelumnya. */
-      try {
-        var qc = $('pQrPrint');
-        if (qc && qc.width) {
-          var qg = qc.getContext('2d'), qpx = qg.getImageData(0, 0, qc.width, qc.height).data, gelap = 0;
-          for (var qi2 = 0; qi2 < qpx.length; qi2 += 16) if (qpx[qi2] < 128) gelap++;
-          if (gelap > 20) {
-            var fullQ = kolom() === 48 ? 576 : 384, qs = qc.width * 2;
-            var cq = document.createElement('canvas'); cq.width = fullQ; cq.height = qs + 16;
-            var gq = cq.getContext('2d'); gq.fillStyle = '#fff'; gq.fillRect(0, 0, fullQ, cq.height);
-            gq.imageSmoothingEnabled = false;
-            gq.drawImage(qc, Math.round((fullQ - qs) / 2), 8, qs, qs);
-            gq.fillStyle = '#000'; gq.fillRect(2, 0, 3, cq.height); gq.fillRect(fullQ - 5, 0, 3, cq.height);
-            out.push({ raw: canvasBytes(cq) }); qrTerpasang = true; return;
-          }
-        }
-      } catch (e) {}
       var qb = [0x1B,0x61,0x01, 0x1D,0x28,0x6B,0x04,0x00,0x31,0x41,0x32,0x00, 0x1D,0x28,0x6B,0x03,0x00,0x31,0x43,0x04, 0x1D,0x28,0x6B,0x03,0x00,0x31,0x45,0x31];
       var qd = ascii(qrTeks), qlen = qd.length + 3;
       qb.push(0x1D,0x28,0x6B, qlen & 255, (qlen >> 8) & 255, 0x31,0x50,0x30);
@@ -16677,10 +16659,8 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
         if (cl.contains('p-row')) {
           var sp = n.children, l = sp[0] ? sp[0].textContent : '', r = sp[1] ? sp[1].textContent : '';
           var tot = /^\s*TOTAL/i.test(l), pen = /TOTAL|KURANG|KEMBALI/i.test(l), qty = !!(n.closest && n.closest('.p-item'));
-          var indentQty = qty ? '  ' : '';
-          if (qty && ascii(l).trim().length + 1 + ascii(r).trim().length > w - 2) indentQty = ''; /* index-86: muat utuh di dalam border */
-          rowLines(l, r, w - indentQty.length, pen).forEach(function (x) {
-            if (indentQty) x.t = indentQty + x.t;      /* baris "qty x harga" menjorok di bawah nama barang */
+          rowLines(l, r, qty ? w - 2 : w, pen).forEach(function (x) {
+            if (qty) x.t = '  ' + x.t;      /* baris "qty x harga" menjorok di bawah nama barang */
             if (tot) x.tall = true;          /* TOTAL: tinggi 2x, lebar normal */
             out.push(x);
           });
@@ -16740,26 +16720,11 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
     if (!tanpaFeed && nf > 0) b.push(0x1B, 0x64, nf);   /* jarak kosong di bawah nota (ESC d n) */
     return new Uint8Array(b);
   }
-  /* index-86: bingkai satu baris teks thermal: '| isi |' selebar kertas */
-  function bingkaiBaris(it, inner) {
-    if (!it || it.raw || it.pageBreak) return it;
-    var t = ascii(it.t || '');
-    if (t.length > inner) t = t.slice(0, inner);
-    if (it.c) t = rep(' ', Math.max(0, Math.floor((inner - t.length) / 2))) + t;
-    t = t + rep(' ', Math.max(0, inner - t.length));
-    return { t: '| ' + t + ' |', b: it.b, tall: it.tall, big: it.big };
-  }
   function notaItems(pa) {
-    /* index-86: border di sekeliling nota thermal; isi dihitung pada lebar
-       kertas dikurangi 4 kolom bingkai agar teks/angka tidak kepotong. */
-    var w = kolom(), inner = w - 4, nm = $('namaToko') ? $('namaToko').value : '', L = [], lg = logoOn() ? logoBytes(true) : null;
-    var garisBingkai = { t: '+' + rep('-', w - 2) + '+', b: true };
-    L.push(garisBingkai);
-    if (lg) L.push({ raw: lg });                 /* logo sudah memuat nama toko + garis sisi */
-    else if (nm) wrap(nm, inner).forEach(function (x) { L.push(bingkaiBaris({ t: x, c: true, b: true }, inner)); });
-    domLines(pa, inner).forEach(function (it) { L.push(bingkaiBaris(it, inner)); });
-    L.push(garisBingkai);
-    return L;
+    var w = kolom(), nm = $('namaToko') ? $('namaToko').value : '', L = [], lg = logoOn() ? logoBytes() : null;
+    if (lg) L.push({ raw: lg });                 /* logo sudah memuat nama toko */
+    else if (nm) wrap(nm, w).forEach(function (x) { L.push({ t: x, c: true, b: true }); });
+    return L.concat(domLines(pa, w));
   }
   var origPrint = window.print.bind(window);
   window.print = function () {
@@ -16899,8 +16864,7 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
     } catch (e) { return null; }
   }
   function itemsCatatan(o) {
-    /* index-86: o.border -> isi menyempit 4 kolom, dibingkai '| ... |' + garis atas/bawah */
-    var w = kolom(), inner = o.border ? w - 4 : w, wb = o.besar ? Math.floor(inner / 2) : inner, L = [], lg = o.logo && logoOn() ? logoBytes(!!o.border) : null, kc = null, jc = null, fc = null;
+    var w = kolom(), wb = o.besar ? Math.floor(w / 2) : w, L = [], lg = o.logo && logoOn() ? logoBytes() : null, kc = null, jc = null, fc = null;
     try {   /* kop, judul, tanggal dicetak sebagai gambar agar huruf & garisnya rapi */
       kc = o.logo && window.ctKopCanvas ? window.ctKopCanvas(o, { logo: logoOn() }) : null;
       jc = o.judul && window.ctJudulCanvas ? window.ctJudulCanvas(o) : null;
@@ -16911,13 +16875,13 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
       var nm = '', al = String(($('alamatToko') && $('alamatToko').value) || '').replace(/\s+/g, ' ').trim(),
           tl = String(($('telpToko') && $('telpToko').value) || '').replace(/\s+/g, ' ').trim();
       if (lg) L.push({ raw: lg });
-      else { nm = $('namaToko') ? $('namaToko').value : ''; if (nm) wrap(nm, inner).forEach(function (x) { L.push({ t: x, c: true, b: true }); }); }
-      if (al) wrap(al, inner).forEach(function (x) { L.push({ t: x, c: true }); });
-      if (tl) wrap('Telp. ' + tl, inner).forEach(function (x) { L.push({ t: x, c: true }); });
-      if (lg || nm || al || tl) L.push({ t: rep('-', inner) });
+      else { nm = $('namaToko') ? $('namaToko').value : ''; if (nm) wrap(nm, w).forEach(function (x) { L.push({ t: x, c: true, b: true }); }); }
+      if (al) wrap(al, w).forEach(function (x) { L.push({ t: x, c: true }); });
+      if (tl) wrap('Telp. ' + tl, w).forEach(function (x) { L.push({ t: x, c: true }); });
+      if (lg || nm || al || tl) L.push({ t: rep('-', w) });
     }
     if (jc) L.push({ raw: canvasBytes(jc) });
-    else if (o.judul) { wrap(o.judul, wb).forEach(function (x) { L.push({ t: x, c: true, b: true, big: o.besar }); }); L.push({ t: rep('-', inner) }); }
+    else if (o.judul) { wrap(o.judul, wb).forEach(function (x) { L.push({ t: x, c: true, b: true, big: o.besar }); }); L.push({ t: rep('-', w) }); }
     String(o.isi || '').split(/\r?\n/).forEach(function (ln) {
       var ws = wrapCt(cleanCt(ln), wb); if (!ws.length) ws = [''];
       ws.forEach(function (x) {
@@ -16926,11 +16890,7 @@ window.addEventListener('load', function () { setTimeout(sync, 300); });
       });
     });
     if (fc) L.push({ raw: canvasBytes(fc) });
-    else if (o.tgl) { L.push({ t: rep('-', inner) }); L.push({ t: new Date().toLocaleString('id-ID'), c: true }); }
-    if (o.border) {
-      var garisB = { t: '+' + rep('-', w - 2) + '+', b: true };
-      L = [garisB].concat(L.map(function (it) { return bingkaiBaris(it, inner); }), [garisB]);
-    }
+    else if (o.tgl) { L.push({ t: rep('-', w) }); L.push({ t: new Date().toLocaleString('id-ID'), c: true }); }
     return L;
   }
   window.btCetakCatatan = function (o, fallback) {
@@ -19729,7 +19689,7 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
     return L;
   }
   function cetakUpahThermal(nama,tanggal,items,total){
-    var w=kolomUpah(), isi=barisPrintUpah(nama,tanggal,items,total,w-4).join('\n'); /* index-86: ruang border kiri-kanan */
+    var w=kolomUpah(), isi=barisPrintUpah(nama,tanggal,items,total,w).join('\n');
     var fb=function(){
       var el=document.getElementById('upahPrintArea');
       if(!el){ el=document.createElement('div'); el.id='upahPrintArea'; document.body.appendChild(el); }
@@ -19742,7 +19702,7 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
       window.addEventListener('afterprint',bersih); setTimeout(bersih,30000);
       window.print();
     };
-    if(!(window.btCetakCatatan && window.btCetakCatatan({judul:'UPAH BURUH',isi:isi,logo:true,tgl:false,jml:1,tebal:false,tengah:false,besar:false,border:true},fb))) fb();
+    if(!(window.btCetakCatatan && window.btCetakCatatan({judul:'UPAH BURUH',isi:isi,logo:true,tgl:false,jml:1,tebal:false,tengah:false,besar:false},fb))) fb();
   }
   window.buruhPrint=function(){
     if(!keranjang.length){ alert('Keranjangnya masih kosong.'); return; }
@@ -20070,7 +20030,7 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
     return L;
   }
   function cetakUpahThermal(nama,tanggal,items,total){
-    var w=kolomUpah(), isi=barisPrintUpah(nama,tanggal,items,total,w-4).join('\n'); /* index-86: ruang border kiri-kanan */
+    var w=kolomUpah(), isi=barisPrintUpah(nama,tanggal,items,total,w).join('\n');
     var fb=function(){
       var el=document.getElementById('upahPrintArea');
       if(!el){ el=document.createElement('div'); el.id='upahPrintArea'; document.body.appendChild(el); }
@@ -20083,7 +20043,7 @@ html body #tabelRiwayat .aksi > button.btn-lunas-rw {
       window.addEventListener('afterprint',bersih); setTimeout(bersih,30000);
       window.print();
     };
-    if(!(window.btCetakCatatan && window.btCetakCatatan({judul:'UPAH SUPIR',isi:isi,logo:true,tgl:false,jml:1,tebal:false,tengah:false,besar:false,border:true},fb))) fb();
+    if(!(window.btCetakCatatan && window.btCetakCatatan({judul:'UPAH SUPIR',isi:isi,logo:true,tgl:false,jml:1,tebal:false,tengah:false,besar:false},fb))) fb();
   }
   window.supirPrint=function(){
     if(!keranjang.length){ alert('Keranjangnya masih kosong.'); return; }
