@@ -15,6 +15,7 @@
 <!-- index-84: tombol melayang Scan Barcode & Print (perintah user 30 Des): selalu terlihat di layar terkait, kontekstual per tab (Barang: scanMaster + cetak label; Buat Nota: scanNota + cetak nota; Potong Stok: scan potong stok; Buruh/Supir: print upah), sembunyi saat modal/auth terbuka, tidak menutupi navigasi bawah. Versi sebelumnya index-83. -->
 <!-- index-85: tombol Print melayang langsung print tanpa konfirmasi/menu perantara (koreksi user 30 Des): Barang cetak label barang di form langsung (tanpa modal Cetak Label & QR), Buat Nota cetak nota langsung melewati modal Barang per Halaman + potong kertas (semua barang satu jalan, pengaturan per halaman user dipulihkan), Buruh/Supir print upah langsung. Tombol Scan dan tombol print lama tidak berubah. Versi sebelumnya index-84. -->
 <!-- index-87: border HANYA di label harga (koreksi scope user 30 Des), nota & upah kembali tanpa border seperti index-85. Border label diperkuat: digambar terakhir sebagai balok hitam tebal 6px inset 12px dari tepi kertas (index-86 inset 4px garis 4px terlalu mepet tepi sehingga sisi/bawah kepotong margin printer thermal), ada ruang putih di bawah border agar garis bawah keluar dari printer, cetak browser border 3px dengan margin. Versi sebelumnya index-86. -->
+<!-- index-88: border label harga bermotif sirkuit PCB hitam putih thermal (perintah user 30 Des): bingkai ganda jalur PCB inset aman 12px dari tepi kertas seperti index-87, titik node cincin berulang di sepanjang sisi, cabang diagonal bersudut 45 derajat dan ornamen node besar di sudut, isi nama/harga/barcode tetap di dalam dan tidak terganggu, ruang putih di bawah border tetap. Hanya label harga, nota & upah tetap tanpa border. Versi sebelumnya index-87. -->
 <!-- index-82: tombol Ekspor ke Upah Buruh di tiap kartu Riwayat nota (perintah user 26 Des): barang nota masuk keranjang Buruh grup per nota (nomor+pembeli, subtotal grup) tarif buruh tersimpan, lalu pindah tab Buruh; keranjang berisi minta konfirmasi gabung biar tidak dobel diam-diam; stok tidak disentuh. Versi sebelumnya index-81. -->
 <!-- index-81: harga pecahan khusus Batu Split saja (perintah user 26 Des): 1 pickup Rp980.000, 1/2 pickup Rp500.000 (memang beda, bukan dibagi lurus). Harga khusus tersimpan di master hargaPecahan {'0.5':500000}; garis nota tampil '1/2 Pickup = 500.000' di keranjang/preview/riwayat/WA teks/WA gambar/print/unduhan, bukan 'x 1.000.000' hasil bagi balik. Edit subtotal manual qty 1/2 + toggle simpan katalog memperbarui harga khusus, tidak menimpa master 980. Ganti satuan tidak menimpa harga manual. Harga 1/4 dan 1 1/2 tidak diatur (tetap linear seperti sebelumnya). Versi sebelumnya index-80. -->
 <!-- index-80: teks Kirim WA upah BURUH (keranjang dan riwayat) menyertakan hasil pembagian sesudah TOTAL UPAH, sebelum Terima kasih: Pembagian total ÷ jumlah buruh masuk (tb_buruh_jumlah_masuk, ditentukan user di blok pembagian) dan Per orang bulat bawah + sisa bila ada. Khusus buruh, teks WA Supir tanpa pembagian, print upah tidak diubah. Versi sebelumnya index-79. -->
@@ -5420,12 +5421,14 @@ html body .rp-box input::placeholder{opacity:.55}
 html body #tabNota .rp-chip{font-size:12.5px}
 html body #tabNota .rp-box.m-auto .rp-chip{right:10px}
 </style>
-<style id="index87BorderLabel">
-/* index-87: border hanya label harga; pratinjau ikut solid agar terlihat sebelum cetak */
-.lb-prev .lbl{border:3px solid #000}
+<style id="index88BorderSirkuit">
+/* index-88: border label harga motif sirkuit PCB; pratinjau ikut agar terlihat */
+.lbl{position:relative}
+.lbl .lbl-sirkuit{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);pointer-events:none}
+.lb-prev .lbl{border:3px solid #000;outline:2px solid #000;outline-offset:-9px;padding:16px 14px 18px}
 @media print{
   html body #labelArea{padding:4px!important;box-sizing:border-box!important}
-  html body .lbl{border:3px solid #000!important;margin:4px!important;padding:10px 8px 12px!important;width:auto!important}
+  html body .lbl{border:3px solid #000!important;outline:2px solid #000!important;outline-offset:-9px!important;margin:4px!important;padding:16px 14px 18px!important;width:auto!important}
   html body .lbl.pg{border-bottom:3px solid #000!important}
 }
 </style>
@@ -11694,7 +11697,7 @@ var QRCode=req("index"),EC=req("QRErrorCorrectLevel");return {QRCode:QRCode,EC:E
     function lbHtml(it, pg, jenis) {
         ensureKode(it);
         var hi = lbHargaInfo(it, jenis);
-        return '<div class="lbl' + (pg ? ' pg' : '') + '"><div class="ln">' + esc(it.nama) + '</div><div class="lp">' + rp(hi.harga) + (hi.unit ? '<small style="font-size:14px;font-weight:700"> / ' + esc(hi.unit) + '</small>' : '') + '</div>' + (hi.ket ? '<div style="font-size:12px;font-weight:700;margin:-2px 0 4px">' + esc(hi.ket) + '</div>' : '') + '<img class="bc" alt="" src="' + barcodeUrl(it.kode) + '"><div class="lk">' + esc(it.kode) + '</div></div>';
+        return '<div class="lbl' + (pg ? ' pg' : '') + '<svg class="lbl-sirkuit" viewBox="0 0 360 240" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#000" stroke-width="3"><path d="M14 22 H90 L104 8 H150 M210 8 H256 L270 22 H346"/><path d="M14 218 H90 L104 232 H150 M210 232 H256 L270 218 H346"/><path d="M22 40 V96 L8 110 V150 M22 200 V160 L36 146"/><path d="M338 40 V96 L352 110 V150 M338 200 V160 L324 146"/></g><g fill="#fff" stroke="#000" stroke-width="3"><circle cx="180" cy="8" r="7"/><circle cx="180" cy="232" r="7"/><circle cx="8" cy="128" r="7"/><circle cx="352" cy="128" r="7"/><circle cx="52" cy="22" r="5"/><circle cx="308" cy="22" r="5"/><circle cx="52" cy="218" r="5"/><circle cx="308" cy="218" r="5"/><circle cx="14" cy="14" r="8"/><circle cx="346" cy="14" r="8"/><circle cx="14" cy="226" r="8"/><circle cx="346" cy="226" r="8"/></g><g fill="#000"><circle cx="180" cy="8" r="2.5"/><circle cx="180" cy="232" r="2.5"/><circle cx="8" cy="128" r="2.5"/><circle cx="352" cy="128" r="2.5"/></g></svg><div class="ln">' + esc(it.nama) + '</div><div class="lp">' + rp(hi.harga) + (hi.unit ? '<small style="font-size:14px;font-weight:700"> / ' + esc(hi.unit) + '</small>' : '') + '</div>' + (hi.ket ? '<div style="font-size:12px;font-weight:700;margin:-2px 0 4px">' + esc(hi.ket) + '</div>' : '') + '<img class="bc" alt="" src="' + barcodeUrl(it.kode) + '"><div class="lk">' + esc(it.kode) + '</div></div>';
     }
     window.lbPrev = function () {
         var ks = Object.keys(lbSel), tot = ks.reduce(function (a, k) { return a + lbSel[k]; }, 0);
@@ -11732,7 +11735,7 @@ var QRCode=req("index"),EC=req("QRErrorCorrectLevel");return {QRCode:QRCode,EC:E
         var kf = 26; m.font = 'bold ' + kf + 'px ' + CODE; try { m.letterSpacing = '2px'; } catch (e) {}
         while (kf > 14 && m.measureText(it.kode).width > maxW) { kf -= 1; m.font = 'bold ' + kf + 'px ' + CODE; }
         fK = 'bold ' + kf + 'px ' + CODE;
-        var bc = barcodeCanvas(it.kode, full - 60, 96), H = 24 + lines.length * LH + (pf + 12) + (hi.ket ? 30 : 0) + bc.height + 44 + 28; /* index-87: ruang border atas + putih di bawah border */
+        var bc = barcodeCanvas(it.kode, full - 60, 96), H = 24 + lines.length * LH + (pf + 12) + (hi.ket ? 30 : 0) + bc.height + 44 + 44; /* index-88: ruang motif sirkuit atas/bawah + putih di bawah border */
         var c = document.createElement('canvas'); c.width = full; c.height = H;
         var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, full, H); g.fillStyle = '#000'; g.textAlign = 'center'; g.textBaseline = 'top';
         /* teks digambar + diberi garis tipis supaya lebih pekat & mudah dibaca di printer thermal */
@@ -11745,15 +11748,60 @@ var QRCode=req("index"),EC=req("QRErrorCorrectLevel");return {QRCode:QRCode,EC:E
         g.drawImage(bc, Math.round((full - bc.width) / 2), y); y += bc.height + 4;
         g.font = fK; try { g.letterSpacing = '2px'; } catch (e) {}
         tulis(it.kode, full / 2 + 1, y, 0.8);
-        /* index-87: border label digambar TERAKHIR sebagai balok hitam tebal 6px,
-           inset 12px dari tepi kertas agar tidak kepotong margin printer thermal;
-           garis bawah berhenti 28px sebelum ujung kanvas supaya ikut keluar printer. */
+        /* index-88: border label motif SIRKUIT PCB digambar TERAKHIR, hitam putih
+           thermal: bingkai luar 4px inset 12px dari tepi kertas (aman margin
+           printer seperti index-87), jalur dalam 3px, titik node cincin
+           berulang di sepanjang sisi, cabang diagonal 45 derajat bersudut dan
+           node besar di sudut. Semua motif di pita border, isi tidak terganggu;
+           garis bawah berhenti 28px sebelum ujung kanvas agar ikut keluar. */
+        var bx = 12, by = 10, bw = full - 24, bh = H - 38;
+        var ix = bx + 9, iy = by + 9, iw = bw - 18, ih = bh - 18;
         g.fillStyle = '#000';
-        var bx = 12, by = 10, bw = full - 24, bh = H - 38, bt = 6;
-        g.fillRect(bx, by, bw, bt);                 /* atas */
-        g.fillRect(bx, by + bh - bt, bw, bt);       /* bawah */
-        g.fillRect(bx, by, bt, bh);                 /* kiri */
-        g.fillRect(bx + bw - bt, by, bt, bh);       /* kanan */
+        /* bingkai luar (jalur utama) */
+        g.fillRect(bx, by, bw, 4); g.fillRect(bx, by + bh - 4, bw, 4);
+        g.fillRect(bx, by, 4, bh); g.fillRect(bx + bw - 4, by, 4, bh);
+        /* jalur dalam */
+        g.fillRect(ix, iy, iw, 3); g.fillRect(ix, iy + ih - 3, iw, 3);
+        g.fillRect(ix, iy, 3, ih); g.fillRect(ix + iw - 3, iy, 3, ih);
+        /* node cincin: lingkaran hitam berlubang putih, digambar per baris piksel */
+        var node = function (cx, cy, r) {
+            for (var j = -r; j <= r; j++) {
+                var w2 = Math.floor(Math.sqrt(r * r - j * j));
+                g.fillStyle = '#000'; g.fillRect(cx - w2, cy + j, w2 * 2 + 1, 1);
+            }
+            var r2 = Math.max(2, r - 4);
+            for (var j2 = -r2; j2 <= r2; j2++) {
+                var w3 = Math.floor(Math.sqrt(r2 * r2 - j2 * j2));
+                g.fillStyle = '#fff'; g.fillRect(cx - w3, cy + j2, w3 * 2 + 1, 1);
+            }
+            g.fillStyle = '#000'; g.fillRect(cx - 1, cy - 1, 3, 3);
+        };
+        /* cabang diagonal 45 derajat (tangga piksel 3px) dari (x,y) arah dx,dy */
+        var diag = function (x, y, dx, dy, n) {
+            g.fillStyle = '#000';
+            for (var s = 0; s < n; s++) g.fillRect(x + dx * s - 1, y + dy * s - 1, 3, 3);
+        };
+        var cxm = Math.round(full / 2), cym = Math.round(by + bh / 2);
+        /* node sudut besar + cabang diagonal masuk dari sudut */
+        node(bx + 7, by + 7, 8); node(bx + bw - 8, by + 7, 8);
+        node(bx + 7, by + bh - 8, 8); node(bx + bw - 8, by + bh - 8, 8);
+        diag(bx + 10, by + 10, 1, 1, 9); diag(bx + bw - 11, by + 10, -1, 1, 9);
+        diag(bx + 10, by + bh - 11, 1, -1, 9); diag(bx + bw - 11, by + bh - 11, -1, -1, 9);
+        /* node tengah tiap sisi + cabang tegak menghubungkan jalur luar-dalam */
+        node(cxm, by + 7, 7); node(cxm, by + bh - 8, 7);
+        node(bx + 7, cym, 7); node(bx + bw - 8, cym, 7);
+        /* node kecil berulang di jalur atas/bawah, cabang diagonal berselang */
+        for (var nx = bx + 64; nx < bx + bw - 40; nx += 64) {
+            if (Math.abs(nx - cxm) < 34) continue;
+            node(nx, by + 6, 6); node(nx, by + bh - 7, 6);
+            diag(nx + 6, by + 6, 1, 1, 7); diag(nx + 6, by + bh - 7, 1, -1, 7);
+        }
+        /* node kecil berulang di jalur kiri/kanan */
+        for (var ny = by + 58; ny < by + bh - 40; ny += 58) {
+            if (Math.abs(ny - cym) < 34) continue;
+            node(bx + 6, ny, 6); node(bx + bw - 7, ny, 6);
+            diag(bx + 6, ny + 6, 1, 1, 7); diag(bx + bw - 7, ny + 6, -1, 1, 7);
+        }
         return c;
     }
     window.cetakLabel = function () {
