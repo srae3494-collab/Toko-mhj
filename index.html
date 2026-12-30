@@ -13,6 +13,7 @@
 </script>
 <!-- index-83: upah pecahan Buruh khusus 1/2 Pickup (perintah user 26 Des): Pasir 1 pickup Rp25.000, 1/2 pickup Rp13.000 khusus; Batu Split 1 pickup Rp50.000, 1/2 pickup Rp25.000 khusus. Tarif khusus tersimpan per barang+qty (tb_buruh_upah_pecahan), edit 13.000/25.000 di baris 1/2 tidak menimpa tarif penuh dan sebaliknya; migrasi sekali memperbaiki tarif penuh yang tertimpa (Pasir 13.000->25.000, Batu Split 25.000->50.000). Qty tampil 1/2 bukan 0,5; garis khusus tampil "= Rp ..." bukan kali, di keranjang/riwayat-cek/WA keranjang+riwayat/print thermal/modal pembagian. Supir & harga nota tidak diubah; 1/4 dan 1 1/2 tidak diatur. Versi sebelumnya index-82. -->
 <!-- index-84: tombol melayang Scan Barcode & Print (perintah user 30 Des): selalu terlihat di layar terkait, kontekstual per tab (Barang: scanMaster + cetak label; Buat Nota: scanNota + cetak nota; Potong Stok: scan potong stok; Buruh/Supir: print upah), sembunyi saat modal/auth terbuka, tidak menutupi navigasi bawah. Versi sebelumnya index-83. -->
+<!-- index-85: tombol Print melayang langsung print tanpa konfirmasi/menu perantara (koreksi user 30 Des): Barang cetak label barang di form langsung (tanpa modal Cetak Label & QR), Buat Nota cetak nota langsung melewati modal Barang per Halaman + potong kertas (semua barang satu jalan, pengaturan per halaman user dipulihkan), Buruh/Supir print upah langsung. Tombol Scan dan tombol print lama tidak berubah. Versi sebelumnya index-84. -->
 <!-- index-82: tombol Ekspor ke Upah Buruh di tiap kartu Riwayat nota (perintah user 26 Des): barang nota masuk keranjang Buruh grup per nota (nomor+pembeli, subtotal grup) tarif buruh tersimpan, lalu pindah tab Buruh; keranjang berisi minta konfirmasi gabung biar tidak dobel diam-diam; stok tidak disentuh. Versi sebelumnya index-81. -->
 <!-- index-81: harga pecahan khusus Batu Split saja (perintah user 26 Des): 1 pickup Rp980.000, 1/2 pickup Rp500.000 (memang beda, bukan dibagi lurus). Harga khusus tersimpan di master hargaPecahan {'0.5':500000}; garis nota tampil '1/2 Pickup = 500.000' di keranjang/preview/riwayat/WA teks/WA gambar/print/unduhan, bukan 'x 1.000.000' hasil bagi balik. Edit subtotal manual qty 1/2 + toggle simpan katalog memperbarui harga khusus, tidak menimpa master 980. Ganti satuan tidak menimpa harga manual. Harga 1/4 dan 1 1/2 tidak diatur (tetap linear seperti sebelumnya). Versi sebelumnya index-80. -->
 <!-- index-80: teks Kirim WA upah BURUH (keranjang dan riwayat) menyertakan hasil pembagian sesudah TOTAL UPAH, sebelum Terima kasih: Pembagian total ÷ jumlah buruh masuk (tb_buruh_jumlah_masuk, ditentukan user di blok pembagian) dan Per orang bulat bawah + sisa bila ada. Khusus buruh, teks WA Supir tanpa pembagian, print upah tidak diubah. Versi sebelumnya index-79. -->
@@ -20129,9 +20130,30 @@ if(document.readyState!=='loading')rapikan();
     setTimeout(segarkan,60);
   });
   btnPrint.addEventListener('click',function(){
+    /* index-85: langsung print, tanpa konfirmasi/modal/menu perantara */
     var t=tabAktif();
-    if(t==='tabMaster'&&typeof window.bukaLabel==='function')window.bukaLabel();
-    else if(t==='tabNota'){var b=document.getElementById('btnCetakNota');if(b)b.click();}
+    if(t==='tabMaster'){
+      var namaEl=document.getElementById('masterNamaBarang'),nama=namaEl?namaEl.value.trim():'';
+      var jmlEl=document.getElementById('masterJmlLabel'),jml=jmlEl?parseInt(jmlEl.value,10)||1:1;
+      if(!nama){if(typeof window.toast==='function')window.toast('Isi atau pilih barang dulu, lalu tap Print');else alert('Isi atau pilih barang dulu, lalu tap Print');}
+      else if(jml<=1&&typeof window.cetakLabelLangsung==='function'&&window.cetakLabelLangsung([nama])){/* label barang yang sudah ada: langsung cetak */}
+      else if(typeof window.simpanCetakMaster==='function')window.simpanCetakMaster();
+    }
+    else if(t==='tabNota'){
+      var b=document.getElementById('btnCetakNota');
+      if(b){
+        /* lewati modal Barang per Halaman + potong kertas: cetak semua barang
+           satu jalan; pengaturan per halaman user dipulihkan sesudahnya */
+        var kunci='tb_barang_per_halaman',lama=null;
+        try{lama=localStorage.getItem(kunci);localStorage.setItem(kunci,'9999');}catch(e){}
+        window.__mhPerHalamanDipilih=true;
+        try{b.click();}
+        finally{
+          window.__mhPerHalamanDipilih=false;
+          try{if(lama===null)localStorage.removeItem(kunci);else localStorage.setItem(kunci,lama);}catch(e){}
+        }
+      }
+    }
     else if(t==='tabBuruh'&&typeof window.buruhPrint==='function')window.buruhPrint();
     else if(t==='tabSupir'&&typeof window.supirPrint==='function')window.supirPrint();
     setTimeout(segarkan,60);
